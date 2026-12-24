@@ -17,6 +17,9 @@
   #bar { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 8px; background: var(--bg); border-radius: 14px; width: max-content; max-width: calc(100vw - 16px); backdrop-filter: blur(8px); }
   #bar.closed > :not(#fold) { display: none; }
   #foods { position: fixed; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; background: var(--bg); border-radius: 14px; backdrop-filter: blur(8px); z-index: 2; } #foods[hidden], #bar button[hidden] { display: none; }
+  #vol { position: fixed; transform: translateX(-50%); width: 270px; max-width: calc(100vw - 16px); max-height: calc(100vh - 150px); overflow: auto; padding: 14px; background: var(--bg); border-radius: 14px; backdrop-filter: blur(8px); z-index: 2; } #vol[hidden] { display: none; }
+  #vol label { display: block; margin: 0 0 9px; font-size: 13px; } #vol label span { float: right; color: var(--dim); } #vol label:first-child { padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+  #vol input { display: block; width: 100%; height: 22px; margin: 5px 0 0; accent-color: var(--acc); } #vol .row { display: flex; gap: 6px; } #vol .row button { flex: 1; padding: 6px 4px; font-size: 13px; }
   button:disabled { opacity: .45; cursor: default; }
   #title { position: fixed; left: 16px; top: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.55); pointer-events: none; }
   #title h1 { margin: 0; font-size: 19px; font-weight: 650; }
@@ -79,19 +82,29 @@
   <button id="bTalk" title="T">Hablar</button>
   <button id="bRep" aria-pressed="false" title="E. Escucha con el micrófono y lo repite; no se guarda nada">Repetir</button>
   <button id="bNest" title="N. Entra en el nido y sale con su pareja">Nido</button>
-  <button id="bLove" title="I. Se acicalan la una a la otra" hidden>Mimos</button>
+  <button id="bLove" title="I. Se acicalan la una a la otra; si está sola, va al nido a buscar a su pareja">Mimos</button>
   <button id="bEat" title="O" aria-haspopup="true" aria-expanded="false">Comer ▴</button>
   <button id="bPreen" title="P">Acicalarse</button>
   <button id="bPuff" title="F">Esponjarse</button>
   <button id="bPoop" title="K">Cagar</button>
   <button id="bSlow" aria-pressed="false" title="L">Cámara lenta</button>
-  <button id="bMute" aria-pressed="false" title="M">Silenciar</button>
+  <button id="bVol" title="S. Volumen de cada sonido" aria-haspopup="true" aria-expanded="false">Sonido ▴</button>
   <button id="bCam" title="C">Cámara: seguir</button>
   <button id="bAnat" aria-pressed="false" title="A">Anatomía</button>
   <button id="bQual" title="Q">Calidad: alta</button>
   <button id="bReset" title="R">Reiniciar</button>
 </div>
 <div id="foods" role="group" aria-label="Qué come" hidden><button data-f="fruta">Fruta</button><button data-f="cereal">Cereales</button><button data-f="pipas">Pipas</button><button data-f="pan" title="4. Baja al suelo">Migas de pan</button></div>
+<div id="vol" role="group" aria-label="Volumen de cada sonido" hidden>
+  <label>General <span></span><input type="range" data-v="todo" min="0" max="100" step="1"></label>
+  <label>Cotorras <span></span><input type="range" data-v="voz" min="0" max="100" step="1"></label>
+  <label>Comer <span></span><input type="range" data-v="comer" min="0" max="100" step="1"></label>
+  <label>Plumas y vuelo <span></span><input type="range" data-v="plumas" min="0" max="100" step="1"></label>
+  <label>Fuente <span></span><input type="range" data-v="agua" min="0" max="100" step="1"></label>
+  <label>Palomas <span></span><input type="range" data-v="palomas" min="0" max="100" step="1"></label>
+  <label>Pájaros del parque <span></span><input type="range" data-v="aves" min="0" max="100" step="1"></label>
+  <div class="row"><button id="bMute" aria-pressed="false" title="M">Silenciar</button><button id="volReset">Restablecer</button></div>
+</div>
 <div id="cap" role="status" aria-live="polite"></div>
 <div id="load"><div id="loadMsg">Preparando la cotorra…</div></div>
 
@@ -548,45 +561,126 @@ const park = new THREE.Group(), swings = [], drift = [], flutter = []; scene.add
   { const m = new THREE.InstancedMesh(dl, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .8 }), 16); m.frustumCulled = false; m.castShadow = true; for (let i = 0; i < 16; i++) { m.setColorAt(i, C(dry[i % 5])); drift.push({ x: wR(-45, 30), z: wR(-45, 25), h: wR(26, 44), ph: wr() * 40, s: wR(.6, 1), v: wR(1.6, 2.6) }); } park.add(m); drift.mesh = m;
     const wg = new THREE.PlaneGeometry(.5, .62); wg.translate(.25, 0, 0); for (let i = 0; i < 4; i++) { const g = new THREE.Group(), M = new THREE.MeshStandardMaterial({ color: [0xf4efdc, 0xe8b23a, 0xf4efdc, 0xd9722e][i], side: THREE.DoubleSide, roughness: .7 }), a = add(wg, M, g, false), b = add(wg, M, g, false); a.rotation.x = b.rotation.x = -PI / 2; const L = new THREE.Group(), Q = new THREE.Group(); L.add(a); Q.add(b); b.rotation.y = 0; Q.rotation.y = PI; g.add(L, Q); park.add(g); const t = [.8, 2.3, 3.9, 5.5][i]; flutter.push({ g, L, Q, c: v3(PLZ.x + Math.cos(t) * (PLZ.a + 6), 4.4, PLZ.z + Math.sin(t) * (PLZ.b + 6)), ph: i * 9 }); } }
 }
-/* Palomas: pasean por la plaza, picotean y se apartan de las cotorras */
+/* Palomas bravías: un solo cuerpo con esqueleto, alas pintadas pluma a pluma y patas articuladas */
 const doves = [];
 {
-  const loft = (P, col, ax = 'z', seg = 22) => { const pos = [], c = [], uv = [], ix = [], q = new THREE.Color(), n = P.length; P.forEach(([t, o, rx_, up, dn, ox = 0], i) => { for (let j = 0; j <= seg; j++) { const a = j / seg * 2 * PI, s = Math.sin(a), k = Math.cos(a), x = ox + rx_ * s, y = o + (k > 0 ? up : dn) * k; if (ax === 'z') pos.push(x, y, t); else pos.push(x, t, y); col(q, i / (n - 1), a, t); c.push(q.r, q.g, q.b); uv.push(j / seg * 3, i / n * 4); if (i < n - 1 && j < seg) { const b = i * (seg + 1) + j; ax === 'z' ? ix.push(b, b + seg + 1, b + 1, b + 1, b + seg + 1, b + seg + 2) : ix.push(b, b + 1, b + seg + 1, b + 1, b + seg + 2, b + seg + 1); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; };
-  const smooth = (P, n) => { const xs = P.map(p => p[0]), f = [1, 2, 3, 4].map(k => mono(xs, P.map(p => p[k]))); return Array.from({ length: n + 1 }, (_, i) => { const t = lerp(xs[0], xs.at(-1), i / n); return [t, ...f.map(h => h(t))]; }); };
-  const fea = canvasTex(256, 256, (g, w) => { g.fillStyle = '#e9e9e9'; g.fillRect(0, 0, w, w); for (let y = 15; y >= 0; y--) for (let x = -1; x < 13; x++) { const cx = x * 21 + (y % 2) * 10, cy = y * 16; const k = g.createRadialGradient(cx, cy, 2, cx, cy, 17); k.addColorStop(0, '#fff'); k.addColorStop(.8, '#e2e2e2'); k.addColorStop(1, '#b8b8b8'); g.fillStyle = k; g.beginPath(); g.arc(cx, cy, 16, 0, PI); g.fill(); } });
-  const coats = [[0x858d98, 0xa9b0b8, 0x2c3038], [0x7a828e, 0x9ea6b0, 0x262a32], [0x5a616c, 0x666d78, 0x23262d], [0xcfcac2, 0xddd8d0, 0x8a8077], [0x8b7468, 0xa98f80, 0x5a4338]];
-  const M = new THREE.MeshPhysicalMaterial({ vertexColors: true, map: fea, bumpMap: fea, bumpScale: .5, roughness: .7 }), Mn = new THREE.MeshPhysicalMaterial({ vertexColors: true, map: fea, roughness: .42, iridescence: .7, iridescenceIOR: 1.6 }), legM = new THREE.MeshStandardMaterial({ color: 0xb0483f, roughness: .7 }), eyeM_ = new THREE.MeshStandardMaterial({ color: 0xd9621e, roughness: .15 }), blk = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: .2 }), cer = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: .8 }), bil = new THREE.MeshStandardMaterial({ color: 0x33302f, roughness: .5 });
-  coats.forEach(([b, w, d], n) => {
-    const B0 = C(b), W0 = C(w), D0 = C(d), g = new THREE.Group(), body = new THREE.Group(), neck = new THREE.Group(); g.add(body); body.position.y = 1.18; neck.position.set(0, .16, .60); body.add(neck);
-    add(loft(smooth([[-1.12, .16, .02, .02, .02], [-1.0, .15, .20, .12, .14], [-.65, .08, .42, .28, .36], [-.15, 0, .58, .42, .55], [.32, .02, .60, .46, .60], [.66, .08, .48, .44, .52], [.88, .13, .26, .28, .32], [.97, .14, .02, .02, .02]], 26), (q, u, a, t) => q.copy(B0).lerp(D0, .12 * (1 - Math.cos(a)) * .5).lerp(C(0xffffff), n < 2 ? .45 * sstep(-.45, -.75, t) * Math.max(0, Math.cos(a)) : 0)), M, body);
-    for (const s of [-1, 1]) { const wg = loft(smooth([[-1.62, .20, .015, .03, .03], [-1.25, .19, .035, .10, .09], [-.8, .12, .075, .24, .22], [-.2, .05, .11, .36, .34], [.3, .05, .11, .34, .32], [.58, .06, .06, .16, .16], [.66, .06, .01, .02, .02]], 40).map(p => [...p, s * (.52 - .30 * sstep(-.1, -1.5, p[0]) - .10 * sstep(.35, .66, p[0]))]), (q, u, a, t) => { const z = t + .16 * Math.cos(a); q.copy(W0); if (n !== 2 && ((z < -.38 && z > -.50) || (z < -.66 && z > -.80))) q.copy(D0); if (t < -1.0) q.copy(D0); }); add(wg, M, body); }
-    { const t = loft([[-2.0, .10, .27, .02, .02], [-1.99, .10, .29, .03, .03], [-1.5, .13, .25, .035, .035], [-1.0, .15, .20, .06, .06]], (q, u, a, z) => q.copy(B0).lerp(D0, z < -1.7 ? .95 : 0)); const t2 = loft([[-1.76, .10, .285, .031, .031], [-1.70, .10, .28, .031, .031]], q => q.copy(D0)); add(t, M, body); add(t2, M, body); }
-    add(loft(smooth([[-.42, -.12, .20, .16, .16], [-.22, -.10, .37, .30, .34], [.0, -.05, .38, .34, .36], [.3, .02, .29, .28, .29], [.6, .06, .225, .22, .22], [.82, .09, .235, .24, .24], [1.0, .10, .205, .21, .21], [1.12, .10, .12, .12, .12], [1.16, .10, .01, .01, .01]], 26), (q, u, a, t) => { const k = sstep(.72, .55, t) * sstep(-.36, -.05, t); q.copy(D0).lerp(B0, .45); if (n < 3) q.lerp(Math.sin(t * 9 + a * 2) > 0 ? C(0x2f7a5c) : C(0x7a4a86), .62 * k); else q.lerp(B0, .7); }, 'y'), Mn, neck);
-    const bl = add(new THREE.ConeGeometry(.055, .30, 10), bil, neck); bl.rotation.x = PI / 2 + .28; bl.position.set(0, .84, .43); const ce = add(new THREE.SphereGeometry(.055, 10, 8), cer, neck); ce.scale.set(1.1, .7, 1.1); ce.position.set(0, .885, .335);
-    for (const s of [-1, 1]) { const e = add(new THREE.SphereGeometry(.052, 14, 10), eyeM_, neck, false); e.position.set(s * .205, .90, .16); const p = add(new THREE.SphereGeometry(.030, 10, 8), blk, neck, false); p.position.set(s * .232, .90, .165); }
-    const legs = [-1, 1].map(s => { const l = new THREE.Group(), pts = [v3(0, .1, 0), v3(0, -.28, .04), v3(0, -.62, -.05), v3(0, -.70, 0)]; l.position.set(s * .22, -.42, -.02); add(tube(pts, [.10, .06, .042, .045], 8), legM, l); for (const a of [-.5, 0, .5, PI]) { const L = a === PI ? .2 : .36; add(tube([v3(0, -.70, 0), v3(Math.sin(a) * L * .5, -.715, Math.cos(a) * L * .5), v3(Math.sin(a) * L, -.74, Math.cos(a) * L)], [.042, .034, .014], 6), legM, l); } body.add(l); return l; });
-    const a = n * 1.32 + .4, q = 10 + n * 2; g.position.set(SPOT.x + Math.cos(a) * q, 0, SPOT.z + Math.sin(a) * q * .8); g.rotation.y = wr() * 7; g.scale.setScalar(.92 + .03 * n); scene.add(g); doves.push({ g, body, neck, legs, v: 0, ph: wr(), pk: 0, bob: 0, t: wR(0, 3), st: 'mira', dest: v3(), n: 0, look: 0, lk: 0 });
+  const fixN = (g, rows, seg) => { // normales sin costura y siempre hacia fuera
+    g.computeVertexNormals(); const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < rows; i++) { const a = i * (seg + 1), b = a + seg, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); }
+    let s = 0; const m = rows >> 1; let cx = 0, cy = 0, cz = 0; for (let j = 0; j < seg; j++) { const k = m * (seg + 1) + j; cx += p.getX(k) / seg; cy += p.getY(k) / seg; cz += p.getZ(k) / seg; } for (let j = 0; j < seg; j++) { const k = m * (seg + 1) + j; s += (p.getX(k) - cx) * n.getX(k) + (p.getY(k) - cy) * n.getY(k) + (p.getZ(k) - cz) * n.getZ(k); }
+    if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); } return g; };
+  const skin = (rows, seg, at) => { // at(i, a) → { p, c, uv }
+    const pos = [], col = [], uv = [], ix = []; for (let i = 0; i < rows; i++) for (let j = 0; j <= seg; j++) { const o = at(i, j / seg * 2 * PI); pos.push(...o.p); col.push(o.c.r, o.c.g, o.c.b); uv.push(o.u ?? j / seg, o.v ?? i / rows); if (i < rows - 1 && j < seg) { const b = i * (seg + 1) + j; ix.push(b, b + seg + 1, b + 1, b + 1, b + seg + 1, b + seg + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return fixN(g, rows, seg); };
+  const paintG = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  const tb = (pts, rad, c, seg = 8) => paintG(tube(pts.map(p => v3(...p)), rad, seg), c), ball = (x, y, z, rx_, ry_, rz_, c) => paintG(new THREE.SphereGeometry(1, 14, 10).scale(rx_, ry_, rz_).translate(x, y, z), c);
+  const white = C(0xffffff);
+  // Perfil: s, z, y, ángulo del eje, medio ancho, dorso, vientre
+  const K = [[0, -1.20, 1.15, 4, .01, .01, .01], [.05, -1.17, 1.15, 4, .11, .05, .06], [.25, -.94, 1.16, 5, .25, .14, .18], [.6, -.54, 1.20, 8, .41, .27, .35], [1.0, -.12, 1.27, 13, .515, .36, .49], [1.35, .22, 1.37, 23, .535, .385, .525], [1.65, .47, 1.51, 39, .475, .35, .465], [1.92, .64, 1.70, 58, .375, .285, .37], [2.18, .74, 1.94, 75, .275, .225, .265], [2.40, .785, 2.16, 84, .208, .182, .195], [2.56, .805, 2.32, 90, .190, .180, .178], [2.68, .825, 2.43, 90, .194, .196, .198], [2.78, .835, 2.52, 90, .180, .190, .190], [2.87, .835, 2.595, 90, .140, .150, .150], [2.925, .83, 2.64, 90, .082, .090, .090], [2.95, .83, 2.655, 90, .005, .005, .005]];
+  const sK = K.map(k => k[0]), prof = [1, 2, 3, 4, 5, 6].map(i => mono(sK, K.map(k => k[i]))), ROWS = 74, SEG = 30, sAt = i => { const t = i / (ROWS - 1); return t < .04 ? t / .04 * .05 : t > .93 ? lerp(2.80, 2.95, Math.sin((t - .93) / .07 * PI / 2)) : lerp(.05, 2.80, (t - .04) / .89); };
+  const zK = K.slice(0, 8).map(k => k[1]), bz = [2, 4, 5, 6].map(i => mono(zK, K.slice(0, 8).map(k => k[i]))), half = (z, y) => { const yc = bz[0](z), d = (y - yc) / (y > yc ? bz[2](z) : bz[3](z)); return bz[1](z) * Math.sqrt(Math.max(.03, 1 - Math.min(.97, Math.abs(d)) ** 2)); };
+  const PV = [[1.05, 0], [1.44, .34], [1.84, .69], [2.27, .80]]; // giros: caderas, base del cuello, cuello, cabeza
+  const wOf = s => sstep(1.22, 1.80, s) + sstep(1.80, 2.22, s) + sstep(2.24, 2.48, s);
+  const plum = canvasTex(256, 256, (g, w) => { g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, w, w); for (let y = -1; y < 17; y++) for (let x = -1; x < 9; x++) { const cx = (x + (y % 2) * .5) * 32 + wR(-3, 3), cy = y * 16 + wR(-2, 2), k = g.createRadialGradient(cx, cy, 3, cx, cy + 2, 23); k.addColorStop(0, 'rgba(255,255,255,.55)'); k.addColorStop(.75, 'rgba(236,236,238,.4)'); k.addColorStop(.97, 'rgba(196,196,202,.5)'); k.addColorStop(1, 'rgba(190,190,196,0)'); g.fillStyle = k; g.beginPath(); g.ellipse(cx, cy, 19, 23, 0, 0, PI); g.fill(); } g.lineWidth = .7; for (let i = 0; i < 1500; i++) { const x = wr() * w, y = wr() * w; g.strokeStyle = wr() < .5 ? 'rgba(255,255,255,.30)' : 'rgba(120,120,130,.14)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + wR(-3, 3), y + wR(6, 12)); g.stroke(); } });
+  const hex = (c, k = 1, a = 1) => { const q = C(c).convertLinearToSRGB(); return 'rgba(' + [q.r, q.g, q.b].map(v => Math.round(clamp(v * k, 0, 1) * 255)).join(',') + ',' + a + ')'; };
+  const wingTex = (co, w0, dk, mode) => canvasTex(768, 384, (g, W, H) => { // punta a la izquierda, hombro a la derecha; las plumas de delante tapan a las de detrás
+    g.fillStyle = hex(w0, .9); g.fillRect(0, 0, W, H);
+    const fe = (x, y, l, h, c, band, edge = .16) => { // pluma con la punta en (x, y)
+      g.save(); g.translate(x, y); g.beginPath(); g.moveTo(l, -h); g.lineTo(h * .9, -h); g.quadraticCurveTo(0, -h * .85, 0, 0); g.quadraticCurveTo(0, h * .85, h * .9, h); g.lineTo(l, h); g.closePath(); g.strokeStyle = 'rgba(10,12,18,.13)'; for (const q of [6, 3.5, 1.6]) { g.lineWidth = q; g.stroke(); } g.fillStyle = c; g.fill(); g.clip(); if (band) { g.fillStyle = band[2]; g.fillRect(band[0], -h, band[1], 2 * h); }
+      const q = g.createLinearGradient(0, -h, 0, h); q.addColorStop(0, 'rgba(255,255,255,.13)'); q.addColorStop(.45, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(0,0,0,.15)'); g.fillStyle = q; g.fillRect(0, -h, l, 2 * h); g.lineWidth = .8; for (let i = 0; i < l / 5; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)'; g.beginPath(); g.moveTo(i * 5 + 8, 0); g.lineTo(i * 5, -h); g.moveTo(i * 5 + 8, 0); g.lineTo(i * 5, h); g.stroke(); } g.strokeStyle = 'rgba(0,0,0,' + edge + ')'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(3, 0); g.lineTo(l, 0); g.stroke(); g.restore(); };
+    const D_ = hex(dk), row = (x0, n, l, h, c, band, sk = 0) => { for (let i = 0; i <= n; i++) { const y = H * (i / n), x = x0 + sk * (i / n - .5) + wR(-4, 4); fe(x, y, l, h, hex(c, wR(.94, 1.06)), band); } };
+    for (let i = 0; i < 9; i++) fe(4 + i * 21, H * (.40 + .035 * i), 420, 17, hex(dk, wR(.95, 1.15)), null, .3); // primarias
+    row(168, 9, 260, 27, w0, mode === 2 ? null : [16, 40, D_], 64); // secundarias con la franja trasera
+    row(262, 10, 240, 24, w0, mode === 2 ? null : [16, 34, D_], 64); // cobertoras mayores con la franja delantera
+    if (mode === 2) for (const [x, n] of [[180, 9], [270, 10], [340, 11], [410, 12], [476, 13]]) for (let i = 0; i <= n; i++) { const X = x + 40 * (i / n - .5) + wR(-5, 5), y = H * i / n; fe(X, y, 200, 21, hex(dk, wR(1.1, 1.5))); g.fillStyle = hex(co, 1.05, .75); g.beginPath(); g.ellipse(X + 30, y - 9, 15, 5, .2, 0, 7); g.ellipse(X + 30, y + 9, 15, 5, -.2, 0, 7); g.fill(); }
+    for (const [x, n, h] of mode === 2 ? [[540, 14, 15], [590, 16, 13], [636, 18, 11], [680, 20, 10], [720, 22, 9]] : [[350, 11, 20], [412, 12, 18], [470, 14, 16], [522, 15, 14], [570, 17, 13], [614, 18, 12], [654, 20, 10], [692, 22, 9], [728, 24, 9]]) row(x, n, 160, h, C(w0).lerp(C(co), sstep(420, 720, x) * .7), null, 30);
+  });
+  const coats = [[0x97a0ab, 0xaab1ba, 0x23272f, 0x4a5563, 1], [0x8b949f, 0x9ba4af, 0x20242b, 0x434d5b, 1], [0x6f7883, 0x7a838f, 0x2b3038, 0x3a4350, 2], [0xd3cec5, 0xdedad2, 0x8d837a, 0xc4bcb0, 1], [0x93796b, 0xb39a8b, 0x6a4537, 0x7d5647, 1]];
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: plum, bumpMap: plum, bumpScale: .35, roughness: .82 });
+  bodyMat.onBeforeCompile = s => { // el cuello cambia de verde a púrpura según se mire
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ir; varying float vIr;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvIr = ir;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vIr;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (vIr > .001) { float f = abs(dot(normal, normalize(vViewPosition))), k = smoothstep(.40, .86, f + .26 * (fract(vIr) - .5)); vec3 ic = mix(vec3(.125, .052, .150), vec3(.028, .17, .105), k); float g = clamp(vIr * 1.25, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, ic * (.55 + .75 * dot(diffuseColor.rgb, vec3(1.3))), g * .74); roughnessFactor = mix(roughnessFactor, .40, g); }');
+  };
+  const legM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), bitM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), eyeG = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .08 }), tailM = new THREE.MeshStandardMaterial({ vertexColors: true, map: plum, roughness: .8, side: THREE.DoubleSide });
+  const RED = C(0xa9473f), CLAW = C(0x2c2624), L1 = .40, L2 = .44;
+  const eyeGeo = c => mergeGeometries([1, -1].flatMap(s => [ball(s * .186, 0, 0, .020, .037, .037, C(c)), ball(s * .2005, 0, .002, .0080, .020, .020, C(0x08080a)), ball(s * .2075, .010, .010, .003, .005, .005, white)]));
+  const beakGeo = mergeGeometries([tb([[0, .150, .195], [0, .148, .29], [0, .130, .38], [0, .098, .432], [0, .080, .440]], [.050, .043, .033, .015, .003], C(0x35302f), 12), tb([[0, .108, .20], [0, .104, .30], [0, .094, .395]], [.036, .029, .008], C(0x2b2726), 10), ball(.017, .176, .268, .024, .020, .050, C(0xbdb8b0)), ball(-.017, .176, .268, .024, .020, .050, C(0xbdb8b0)), ...[1, -1].map(s => ball(s * .176, .185, .087, .020, .047, .050, C(0x6f6d6c)))]);
+  const footGeo = mergeGeometries([[-.55, .34], [0, .40], [.5, .34], [PI, .19]].flatMap(([a, L]) => { const x = Math.sin(a), z = Math.cos(a); return [tb([[0, .045, 0], [x * L * .45, .040, z * L * .45], [x * L * .85, .022, z * L * .85]], [.040, .031, .021], RED, 7), tb([[x * L * .82, .026, z * L * .82], [x * L, .024, z * L], [x * L * 1.13, .004, z * L * 1.13]], [.018, .013, .002], CLAW, 5)]; }));
+  const tarGeo = mergeGeometries([tb([[0, 0, 0], [0, -L2 * .5, 0], [0, -L2, 0]], [.050, .037, .042], RED, 9), ball(0, 0, 0, .052, .052, .052, RED)]);
+  coats.forEach(([b, w, d, h, mode], n) => {
+    const B0 = C(b), H0 = C(h), D0 = C(d), g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.position.y = .93;
+    const bones = PV.map(([y, z], i) => { const o = new THREE.Bone(); if (i) o.position.set(0, y - PV[i - 1][0], z - PV[i - 1][1]); return o; }); bones.forEach((o, i) => i ? bones[i - 1].add(o) : body.add(o)); const [, n1, n2, head] = bones;
+    const q = new THREE.Color(), irr = [], si = [], sw = [], geo = skin(ROWS, SEG, (i, a) => { const s = sAt(i), [z, y, an, rx_, up, dn] = prof.map(f => f(s)), k = Math.cos(a), t = an * D; const face = s > 2.4 && k < 0 ? .052 * Math.exp(-(((s - 2.655) / .085) ** 2)) * (-k) ** 7 : 0, o = k > 0 ? up * k : dn * k - face, X_ = rx_ * Math.sin(a) * (1 - .10 * sstep(2.45, 2.7, s) * Math.max(0, -k));
+      q.copy(B0).lerp(H0, sstep(1.55, 2.3, s)); if (n < 3) { q.lerp(C(0x7d7488), .30 * Math.max(0, -k) * sstep(.9, 1.4, s) * sstep(1.9, 1.5, s)); q.lerp(C(0xe9ebee), .75 * sstep(.68, .5, s) * sstep(.08, .2, s) * sstep(-.1, .5, k)); } if (n === 3) q.lerp(C(0x8c847b), .5 * sstep(.35, .9, (.5 + .5 * Math.sin(a * 2 + s * 5) * Math.sin(s * 3.1 + 1)))); q.multiplyScalar(.95 + .1 * Math.sin(a * 7 + s * 23) * Math.sin(s * 41));
+      irr.push((n === 3 ? .16 : n === 4 ? .35 : .78) * sstep(1.50, 1.80, s) * sstep(2.44, 2.22, s) * (.86 + .14 * Math.sin(a * 3 + s * 9))); const wt = wOf(s), i0 = Math.min(2, Math.floor(wt)); si.push(i0, i0 + 1, 0, 0); sw.push(1 - (wt - i0), wt - i0, 0, 0);
+      return { p: [X_, y + Math.cos(t) * o - PV[0][0], z - Math.sin(t) * o], c: q.clone(), u: a / (2 * PI) * 3, v: s * 1.15 }; });
+    geo.setAttribute('ir', new THREE.Float32BufferAttribute(irr, 1)); geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+    const mesh = new THREE.SkinnedMesh(geo, bodyMat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; body.add(mesh); scene.add(g); g.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones));
+    const wk = [[-1.46, 1.165, .008, .012, .012, .10], [-1.25, 1.17, .022, .055, .060, .14], [-.85, 1.19, .040, .140, .175, .22], [-.35, 1.25, .055, .245, .310, .30], [.10, 1.33, .062, .290, .350, .36], [.36, 1.40, .055, .255, .290, .36], [.54, 1.46, .038, .165, .175, .33], [.625, 1.49, .012, .055, .055, .30], [.64, 1.495, .002, .004, .004, .30]], wf = [1, 2, 3, 4, 5].map(i => mono(wk.map(k => k[0]), wk.map(k => k[i])));
+    const wingG = [1, -1].map(s => skin(44, 22, (i, a) => { const u = i / 43, z = lerp(-1.46, .64, Math.sin(u * PI / 2) * .35 + u * .65), [yc, th, hu, hd, xm] = wf.map(f => f(z)), k = Math.cos(a), y = yc + (k > 0 ? hu : hd) * k; return { p: [s * (Math.max(half(z, y) + .020, xm) + th * Math.sin(a)), y - PV[0][0], z], c: white, u: (z + 1.46) / 2.10, v: (k + 1) / 2 }; }));
+    const prim = [1, -1].flatMap(s => [[-1.76, .0], [-1.66, .035], [-1.55, .07]].map(([z1, o], j) => skin(12, 8, (i, a) => { const u = i / 11, z = lerp(z1, -.95, u), wd = .052 * Math.min(1, Math.sqrt(u * 9) * .8 + .02); return { p: [s * (.125 + .07 * u + o * .55 + .010 * Math.sin(a)), 1.165 - o * .7 + .03 * u + wd * Math.cos(a) - PV[0][0], z], c: white, u: .03 + .05 * u, v: .52 + .03 * Math.cos(a) }; }))); // puntas de las primarias, por encima de la cola
+    const wt = wingTex(b, w, d, mode); add(mergeGeometries([...wingG, ...prim]), new THREE.MeshStandardMaterial({ map: wt, bumpMap: wt, bumpScale: .25, roughness: .74 }), body);
+    const tailG = fan => mergeGeometries([0, 1, -1, 2, -2, 3, -3, 4, -4].map(i => skin(16, 8, (j, a) => { const u = j / 15, L = .98 - .012 * i * i, wd = lerp(.062, .088, u) * Math.min(1, Math.sqrt((1 - u) * 14) + .05), an = i * lerp(2.1, 13, fan) * D, x = wd * Math.sin(a), z = -u * L, y = .008 * Math.cos(a) - .010 * Math.abs(i) - .02 * u; q.copy(B0).lerp(D0, .92 * sstep(.70, .76, u) * sstep(.985, .955, u)); if (Math.abs(i) === 4 && n < 3) q.lerp(white, .5 * sstep(.7, .6, u)); return { p: [x * Math.cos(an) + z * Math.sin(an), y + 1.135 - PV[0][0], z * Math.cos(an) - x * Math.sin(an) - 1.0], c: q.clone(), u: x * 4, v: u * 2 }; })));
+    const tg = tailG(0), tf = tailG(1); tg.morphAttributes.position = [tf.attributes.position]; const tail = add(tg, tailM, body); tail.geometry.morphTargetsRelative = false;
+    add(beakGeo, bitM, head); const eyes = add(eyeGeo(n === 3 ? 0xb8662a : 0xd2571c), eyeG, head, false); eyes.position.set(0, .185, .088);
+    const thG = tb([[0, .10, 0], [0, -.05, 0], [0, -L1 * .6, 0], [0, -L1 * .98, 0]], [.15, .155, .105, .052], C(b).multiplyScalar(.88), 12);
+    const legs = [1, -1].map(s => ({ s, th: add(thG, legM, g), ta: add(tarGeo, legM, g), ft: add(footGeo, legM, g) }));
+    const a = n * 1.32 + .4, q_ = 10 + n * 2; g.position.set(SPOT.x + Math.cos(a) * q_, 0, SPOT.z + Math.sin(a) * q_ * .8); g.rotation.y = wr() * 7; g.scale.setScalar(.92 + .03 * n); doves.push({ g, body, n1, n2, head, eyes, tail, legs, i: n, v: 0, ph: wr(), pk: 0, bob: 0, t: wR(0, 3), st: 'mira', dest: v3(), n: 0, look: 0, lk: 0, lp: 0, tilt: 0, bl: 2, co: 0, tn: 0, dir: 1, sac: 0 });
   });
 }
+const DPK = (() => { // cuánto hay que doblarse para que el pico llegue justo al suelo
+  const P = [[1.05, 0], [1.44, .34], [1.84, .69], [2.27, .80], [2.355, 1.235]], A = [.52, .60, .56, -.08], tip = q => { let y = P[0][0] - .06 * q, t = 0; for (let i = 0; i < 4; i++) { t += A[i] * q; const dy = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1]; y += dy * Math.cos(t) - dz * Math.sin(t); } return y; };
+  let a = 0, b = 1.6; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; tip(m) > .155 ? a = m : b = m; } return A.map(x => x * a);
+})();
+function dovePose(d, dt, am, bob) {
+  const pk = d.pk, co = d.co, bw = co * (.5 + .5 * Math.sin(d.cp || 0)), n = 1 + .20 * co, up = bob * 1; // arrullo: cuello hinchado y reverencias
+  const br = Math.sin((d.br = (d.br || 0) + dt * 5)) * .006, sw = Math.sin(d.ph * 2 * PI) * am;
+  d.body.position.set(.030 * sw, .93 - .06 * pk - .03 * co + .012 * Math.abs(Math.cos(d.ph * 2 * PI)) * am, 0); d.body.rotation.set(DPK[0] * pk + .02 - .10 * co + .16 * bw, 0, -.045 * sw); d.body.scale.set(1 + br, 1, 1);
+  const a1 = -.74 * up, a2 = 3.7 * up; d.n1.rotation.set(DPK[1] * pk + a1 - .02 + .22 * bw, d.lk * .12, 0); d.n2.rotation.set(DPK[2] * pk + a2 + .30 * bw, d.lk * .28, 0); d.head.rotation.set(DPK[3] * pk - a1 - a2 - d.body.rotation.x * (1 - pk) + d.lp - .10 * bw, d.lk * .6, .045 * sw + d.tilt);
+  d.n1.scale.set(n, 1, n); d.n2.scale.set(1 + .06 * co, 1, 1 + .06 * co); d.head.scale.set(1 / n / (1 + .06 * co), 1, 1 / n / (1 + .06 * co)); d.tail.morphTargetInfluences[0] = Math.max(co * .85, .10 * am); d.tail.rotation.x = 0;
+  if ((d.bl -= dt) < 0) d.bl = rR(1.5, 5); d.eyes.scale.y = d.bl < .12 ? .12 : 1;
+  d.body.updateMatrix(); for (const L of d.legs) { const u = (d.ph + (L.s > 0 ? 0 : .5)) % 1, st = u < .5, e = (u - .5) * 2, z = (st ? lerp(.29, -.29, u * 2) : lerp(-.29, .29, sstep(0, 1, e))) * am + .02, lift = st ? 0 : Math.sin(PI * e) * am;
+    const H = _a.set(L.s * .19, -.10, -.02).applyMatrix4(d.body.matrix), A = _b.set(L.s * .16, .05 + .17 * lift, z - .02 * lift), v = _c.copy(A).sub(H), l = Math.min(v.length(), .835); v.normalize(); const ca = (.40 * .40 + l * l - .44 * .44) / (2 * .40 * l), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), T_ = _d.set(0, v.z, -v.y).multiplyScalar(v.y < 0 ? -1 : 1).normalize(); // talón hacia atrás
+    T_.multiplyScalar(sa).addScaledVector(v, ca).normalize(); L.th.position.copy(H); L.th.quaternion.setFromUnitVectors(_dn, T_); L.ta.position.copy(H).addScaledVector(T_, .40); L.ta.quaternion.setFromUnitVectors(_dn, v.copy(A).sub(L.ta.position).normalize()); L.ft.position.copy(A).setY(A.y - .045); L.ft.rotation.x = st ? 0 : .75 * Math.sin(PI * Math.min(1, e * 1.25)) * am; }
+}
+const _dn = v3(0, -1, 0);
 const doveOk = p => ((p.x - PLZ.x) / (PLZ.a - 7)) ** 2 + ((p.z - PLZ.z) / (PLZ.b - 7)) ** 2 < 1 && Math.hypot(p.x - 10.6, p.z - 4.4) > 5.4 && Math.hypot(p.x - PALM.x, p.z - PALM.z) > 6.8 && Math.hypot(p.x - 20, p.z + 6) > 2.6 && Math.hypot(p.x - SPOT.x, p.z - SPOT.z) > 7.5;
 function doveUpdate(dt) {
   const low = [ME.S, MATE.S].filter((s, i) => (!i || duo.on) && s.pos.y < 6);
   for (const d of doves) { const p = d.g.position; d.t -= dt; let run = null; for (const s of low) { const l = Math.hypot(s.pos.x - p.x, s.pos.z - p.z); if (l < 5) run = s.pos; }
     if (run && d.st !== 'huye') { d.st = 'huye'; for (let i = 0; i < 24; i++) { const a = Math.atan2(p.x - run.x, p.z - run.z) + rR(-1, 1), q = rR(5, 9); d.dest.set(p.x + Math.sin(a) * q, 0, p.z + Math.cos(a) * q); if (doveOk(d.dest)) break; } d.t = 4; }
-    if (d.t < 0) { const r_ = R(); if (d.st === 'pica' && d.n > 0) { d.n--; d.t = .62; d.pt = 0; } else if (r_ < .45) { d.st = 'pica'; d.n = 1 + (R() * 4 | 0); d.t = .62; d.pt = 0; } else if (r_ < .85) { d.st = 'anda'; for (let i = 0; i < 20; i++) { const a = rR(0, 7), q = rR(2, 8); d.dest.set(p.x + Math.sin(a) * q, 0, p.z + Math.cos(a) * q); if (doveOk(d.dest)) break; } d.t = 7; } else { d.st = 'mira'; d.t = rR(.8, 2.4); d.look = rR(-1, 1); } }
+    if (d.t < 0) { const r_ = R(); if (d.st === 'pica' && d.n > 0) { d.n--; d.t = .62; d.pt = 0; } else if (r_ < .45) { d.st = 'pica'; d.n = 1 + (R() * 4 | 0); d.t = .62; d.pt = 0; } else if (r_ < .85) { d.st = 'anda'; for (let i = 0; i < 20; i++) { const a = rR(0, 7), q = rR(2, 8); d.dest.set(p.x + Math.sin(a) * q, 0, p.z + Math.cos(a) * q); if (doveOk(d.dest)) break; } d.t = 7; } else if (r_ < .92 && d.i !== 3 && d.i !== 1) { d.st = 'arrulla'; d.t = rR(3, 5); d.cp = -PI / 2; d.dir = R() < .5 ? 1 : -1; } else { d.st = 'mira'; d.t = rR(.8, 2.4); } }
     let v = 0; if (d.st === 'anda' || d.st === 'huye') { const dx = d.dest.x - p.x, dz = d.dest.z - p.z, l = Math.hypot(dx, dz), an = angDiff(d.g.rotation.y, Math.atan2(dx, dz)); d.g.rotation.y += clamp(an, -4 * dt, 4 * dt); v = l < .3 ? 0 : (d.st === 'huye' ? 6.5 : 2.6) * Math.max(0, Math.cos(an)); if (l < .3) d.t = Math.min(d.t, 0); }
     d.v = damp(d.v, v, 9, dt); const nx = p.x + Math.sin(d.g.rotation.y) * d.v * dt, nz = p.z + Math.cos(d.g.rotation.y) * d.v * dt; let hit = false; for (const o of doves) if (o !== d) { const l0 = Math.hypot(p.x - o.g.position.x, p.z - o.g.position.z), l1 = Math.hypot(nx - o.g.position.x, nz - o.g.position.z); if (l1 < 3.1 && l1 < l0) hit = true; } _a.set(nx, 0, nz); if (!hit && (doveOk(_a) || !doveOk(p))) { p.x = nx; p.z = nz; } else { d.v = 0; if (d.st !== 'pica') d.t = Math.min(d.t, .1); }
     // La cabeza se queda quieta en el aire mientras el cuerpo avanza y luego salta hacia delante
-    d.ph = (d.ph + d.v * dt / 1.15) % 1; const am = Math.min(1, d.v / 1.2), h2 = (d.ph * 2) % 1, bob = (h2 < .62 ? lerp(.13, -.13, h2 / .62) : lerp(-.13, .13, sstep(.62, 1, h2))) * am; d.pt = (d.pt ?? 9) + dt; const pk = d.st === 'pica' ? sstep(0, .2, d.pt) * sstep(.52, .28, d.pt) : 0; d.pk = damp(d.pk, d.st === 'pica' ? Math.max(.42, pk) : 0, pk > .4 ? 40 : 9, dt); d.lk = damp(d.lk, d.st === 'mira' ? d.look : 0, 12, dt);
-    d.neck.position.set(0, .16, .60 + bob); d.neck.rotation.set(d.pk * 1.55 - .06, d.lk, 0); d.body.rotation.x = d.pk * .62 + .04; d.body.position.y = 1.18 + .02 * Math.abs(Math.sin(d.ph * 2 * PI)) * am - .10 * d.pk;
-    d.legs.forEach((l, i) => { const u = (d.ph + i * .5) % 1, s = (u < .5 ? lerp(.42, -.42, u * 2) : lerp(-.42, .42, sstep(.5, 1, u))) * am; l.rotation.x = -s - d.body.rotation.x; l.position.y = -.42 + (u > .5 ? .12 * Math.sin((u - .5) * 2 * PI) * am : 0) + .10 * d.pk + .14 * Math.sin(d.body.rotation.x) * 0; }); }
+    const yr = angDiff(d.y0 ?? d.g.rotation.y, d.g.rotation.y) / Math.max(dt, 1e-4); d.y0 = d.g.rotation.y; d.tn = damp(d.tn, Math.abs(yr) > .3 ? 1 : 0, 8, dt);
+    d.ph = (d.ph + (d.v / 1.15 + (d.v < .8 ? Math.abs(yr) * .28 : 0)) * dt) % 1; const am = Math.min(1, Math.max(d.v / 1.2, .35 * d.tn)), h2 = (d.ph * 2) % 1, bob = (h2 < .62 ? lerp(.13, -.13, h2 / .62) : lerp(-.13, .13, sstep(.62, 1, h2))) * Math.min(1, d.v / 1.2);
+    d.pt = (d.pt ?? 9) + dt; const pk = d.st === 'pica' ? sstep(0, .2, d.pt) * sstep(.52, .28, d.pt) : 0; d.pk = damp(d.pk, d.st === 'pica' ? Math.max(.42, pk) : 0, pk > .4 ? 40 : 9, dt);
+    if ((d.sac -= dt) < 0) { d.sac = rR(.35, 1.3); d.look = rR(-1, 1) * (d.st === 'mira' ? 1 : .35); d.lpT = rR(-.12, .16); d.tiT = d.st === 'mira' ? rR(-.25, .25) : 0; } const kk = d.st === 'pica' || d.co > .3 ? 0 : 1; d.lk = damp(d.lk, d.look * kk, 22, dt); d.lp = damp(d.lp, (d.lpT || 0) * kk, 20, dt); d.tilt = damp(d.tilt, (d.tiT || 0) * kk, 18, dt);
+    d.co = damp(d.co, d.st === 'arrulla' ? 1 : 0, 5, dt); if (d.st === 'arrulla') { d.cp = (d.cp || 0) + dt * 5.2; d.g.rotation.y += d.dir * 1.5 * dt * (.6 + .4 * Math.sin(d.cp)); }
+    dovePose(d, dt, am, bob); }
 }
-function jetSound() { // rumor de la fuente, muy suave y solo de cerca
-  if (!running()) return; const c = audio.ctx; if (!jet.gain) { const n = c.createBufferSource(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(); n.buffer = audio.noise; n.loop = true; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = .6; f2.type = 'lowpass'; f2.frequency.value = 3200; l.frequency.value = 5.3; lg.gain.value = 420; l.connect(lg); lg.connect(f.frequency); g.gain.value = 0; n.connect(f); f.connect(f2); f2.connect(g); g.connect(audio.master); n.start(); l.start(); jet.gain = g; }
-  jet.gain.gain.setTargetAtTime(.055 * Math.min(1, 14 / camera.position.distanceTo(jet.pos)) ** 2, c.currentTime, .3);
+const AMB = { water: null, coo: [], bird: [], nb: 3, nc: 6 };
+function synth(sec, ch, f) { const c = audio.ctx, b = c.createBuffer(ch, Math.ceil(sec * c.sampleRate), c.sampleRate); f([...Array(ch)].map((_, i) => b.getChannelData(i)), c.sampleRate); return b; }
+function norm(D, peak) { let m = 0; for (const d of D) for (const x of d) m = Math.max(m, Math.abs(x)); for (const d of D) for (let i = 0; i < d.length; i++) d[i] *= peak / (m || 1); }
+const waterBuf = () => synth(11, 2, (D, sr) => { // cada burbuja es un tono corto que sube un poco, como en el agua de verdad
+  const N = D[0].length; for (let k = 0; k < 330; k++) { const f0 = 420 * Math.pow(3.6, wr() ** 1.5), tau = 14 / f0 + .010, n = Math.min(N, tau * 7 * sr | 0), at = wr() * N | 0, a = .12 + .88 * wr() ** 4, p = wR(.25, .75), gl = Math.cos(p * PI / 2), gr = Math.sin(p * PI / 2), up = wR(.04, .22), at0 = .004 * sr; let ph = 0;
+    for (let i = 0; i < n; i++) { const t = i / sr; ph += 2 * PI * f0 * (1 + up * (1 - Math.exp(-t / tau))) / sr; const e = a * Math.min(1, i / at0) * Math.exp(-t / tau) * Math.sin(ph), j = (at + i) % N; D[0][j] += e * gl; D[1][j] += e * gr; } } norm(D, .5); });
+const tone = (d, sr, t0, dur, F, A, h2 = .06) => { let ph = 0; const o = t0 * sr | 0, n = dur * sr | 0; for (let i = 0; i < n && o + i < d.length; i++) { const u = i / n; ph += 2 * PI * F(u) / sr; const e = Math.sin(PI * Math.min(1, u * 1.0)) ** .8 * A(u, i / sr); d[o + i] += e * (Math.sin(ph) + h2 * Math.sin(2 * ph)); } };
+const cooBuf = v => synth(1.9, 1, ([d], sr) => { const k = 1 + v * .06; tone(d, sr, .02, .26, u => (300 + 70 * u) * k, () => .55); tone(d, sr, .34, .78, u => (360 + 80 * Math.sin(PI * u)) * k, (u, t) => .62 + .38 * Math.sin(2 * PI * 21 * t)); tone(d, sr, 1.20, .50, u => (400 - 95 * u) * k, () => .7); norm([d], .5); });
+const birdBuf = v => synth(3.6, 2, (D, sr) => { // silbidos aflautados lejanos, con eco suave
+  const d = new Float32Array(D[0].length), B = [[1900, 2350, .20], [2350, 2100, .16], [1700, 1750, .28], [2500, 2050, .22], [2050, 2600, .13], [1600, 1900, .24]]; let t = .02; for (let i = 0; i < 4 + v % 3; i++) { const [a, b, q] = B[(i * (v + 2) + v) % B.length], w = wR(0, 60); tone(d, sr, t, q, u => a + (b - a) * u + w * Math.sin(u * 9), () => wR(.98, 1) * (i ? .8 : .6), .03); t += q + wR(.05, .16); }
+  D.forEach((o, c) => { for (const [dl, g] of [[0, .6], [.071 + c * .013, .30], [.137 + c * .021, .22], [.229 + c * .017, .15], [.351 + c * .029, .09], [.52 + c * .03, .05]]) { const s = dl * sr | 0; let lp = 0; for (let i = s; i < o.length; i++) { lp += (d[i - s] - lp) * (dl ? .35 : 1); o[i] += lp * g; } } }); norm(D, .5); });
+function ambienceStart() { // se prepara por partes para no dar tirones
+  const jobs = [() => { AMB.water = waterBuf(); const c = audio.ctx, s = c.createBufferSource(), g = jet.gain = c.createGain(); g.gain.value = 0; s.buffer = AMB.water; s.loop = true; s.connect(g); g.connect(audio.bus.agua); s.start(); }, ...[0, 1].map(v => () => AMB.coo.push(cooBuf(v))), ...[0, 1, 2, 3].map(v => () => AMB.bird.push(birdBuf(v)))]; const go = () => { const j = jobs.shift(); if (j) { j(); setTimeout(go, 40); } }; go();
+}
+function coo(d) { if (!AMB.coo.length || audio.muted) return; const p = audio.pan('palomas'); setPan(p, d.g.position); const b = AMB.coo[d.i & 1]; playBuf(b, p, rR(.95, 1.04), .30); setTimeout(() => p.disconnect(), 2600); AMB.nCoo = (AMB.nCoo || 0) + 1; }
+function ambience() {
+  if (!running()) return; const c = audio.ctx, t = c.currentTime; if (jet.gain) jet.gain.gain.setTargetAtTime(.20 * Math.min(1, 13 / camera.position.distanceTo(jet.pos)) ** 1.3, t, .3);
+  for (const d of doves) if (d.st === 'arrulla' && t > (d.nc || 0)) { d.nc = t + 2.7; coo(d); } if (AMB.coo.length && t > AMB.nc) { AMB.nc = t + rR(9, 20); coo(doves[R() * doves.length | 0]); }
+  if (AMB.bird.length && t > AMB.nb) { AMB.nb = t + rR(5, 13); const g = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (g.pan) g.pan.value = rR(-.8, .8); g.connect(audio.bus.aves); playBuf(AMB.bird[R() * AMB.bird.length | 0], g, rR(.86, 1.08), rR(.05, .11)); setTimeout(() => g.disconnect(), 5000); AMB.nBird = (AMB.nBird || 0) + 1; }
 }
 function parkUpdate(t) {
-  jetSound();
+  ambience();
   if (REDUCED) t = 0; for (const s of swings) s.h.rotation.x = s.a * Math.sin(t * 2.4 + s.ph); jet.material.alphaMap.offset.y = t * 2.6 % 1;
   const m = parkUpdate.m ??= new THREE.Matrix4(), q = parkUpdate.q ??= new Q4(), e = parkUpdate.e ??= new THREE.Euler(), p = _v0; drift.forEach((d, i) => { const T0 = d.h / d.v + 7, u = (t + d.ph) % T0, y = Math.max(.08, d.h - d.v * u), k = y > .1 ? 1 : 0, w = t * 1.7 + d.ph; p.set(d.x + 2.4 * Math.sin(y * .5 + d.ph) - (d.h - y) * .15, y, d.z + 1.8 * Math.cos(y * .43 + d.ph)); const z = d.s * sstep(0, 1, u) * sstep(T0, T0 - 1.5, u); drift.mesh.setMatrixAt(i, m.compose(p, q.setFromEuler(e.set(-PI / 2 + k * .9 * Math.sin(y * 1.3 + d.ph), k * .8 * Math.cos(y * .9), d.ph + y * .7)), _t0.set(z, z, z))); }); drift.mesh.instanceMatrix.needsUpdate = true;
   for (const b of flutter) { const w = t * .5 + b.ph; b.g.position.set(b.c.x + 5 * Math.sin(w) + 1.4 * Math.sin(w * 3.7), b.c.y + 1.4 * Math.sin(w * 2.3) + .3 * Math.sin(t * 9 + b.ph), b.c.z + 5 * Math.cos(w * .8) + 1.2 * Math.cos(w * 4.1)); b.g.rotation.y = w * 1.3 + Math.sin(w * 3); const f = .25 + .95 * Math.abs(Math.sin(t * 13 + b.ph)); b.L.rotation.z = f; b.Q.rotation.z = f; }
@@ -939,12 +1033,16 @@ const hit = (geo, parent, ud) => { const m = new THREE.Mesh(geo, new THREE.MeshB
 const CLIPS = JSON.parse(document.getElementById('clips').textContent);
 const PHRASES = { hola: '¡Hola!', quetal: '¿Qué tal?', guapa: '¡Hola, guapa!', cotorra: '¡Cotorra bonita!', besito: '¡Dame un besito!', bondia: 'Bon dia!', adeu: 'Adéu!' };
 const audio = { ctx: null, muted: false, env: [], calls: 0, buf: {}, until: 0, busy: false };
+const VOL0 = { todo: 100, voz: 80, comer: 80, plumas: 80, agua: 60, palomas: 70, aves: 60 }, VOL = { ...VOL0 };
+try { const s = JSON.parse(localStorage.getItem('cotorra-volumen') || '{}'); for (const k in VOL0) if (Number.isFinite(s[k])) VOL[k] = clamp(Math.round(s[k]), 0, 100); } catch { /* sin almacenamiento: valen los de serie */ }
+const volG = k => k === 'todo' ? (audio.muted ? 0 : .8 * (VOL.todo / 100) ** 1.5) : (VOL[k] / VOL0[k]) ** 1.5;
+function volApply() { try { localStorage.setItem('cotorra-volumen', JSON.stringify(VOL)); } catch { /* idem */ } if (!audio.ctx) return; const t = audio.ctx.currentTime; audio.master.gain.setTargetAtTime(volG('todo'), t, .02); for (const k in audio.bus) audio.bus[k].gain.setTargetAtTime(volG(k), t, .03); }
 function audioStart() {
   if (audio.ctx) { if (audio.ctx.state === 'suspended') audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  const c = audio.ctx = new AC(); audio.master = c.createGain(); audio.master.gain.value = audio.muted ? 0 : .8; audio.master.connect(c.destination);
-  const pan = () => { const p = c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 8; p.rolloffFactor = .7; p.connect(audio.master); return p; };
-  audio.an = c.createAnalyser(); audio.an.fftSize = 512; audio.wave = new Float32Array(512); audio.voice = c.createGain(); audio.voice.connect(audio.an); audio.pBird = pan(); audio.voice.connect(audio.pBird); audio.pNest = pan(); setPan(audio.pNest, NEST);
+  const c = audio.ctx = new AC(); audio.master = c.createGain(); audio.master.gain.value = volG('todo'); audio.master.connect(c.destination); audio.bus = {}; for (const k in VOL0) if (k !== 'todo') { const b = audio.bus[k] = c.createGain(); b.gain.value = volG(k); b.connect(audio.master); }
+  const pan = (to = 'voz') => { const p = c.createPanner(); p.panningModel = 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = 8; p.rolloffFactor = .7; p.connect(audio.bus[to]); return p; };
+  audio.an = c.createAnalyser(); audio.an.fftSize = 512; audio.wave = new Float32Array(512); audio.voice = c.createGain(); audio.voice.connect(audio.an); audio.pBird = pan(); audio.voice.connect(audio.pBird); audio.pNest = pan(); setPan(audio.pNest, NEST); audio.pWing = pan('plumas'); audio.pan = pan; setTimeout(ambienceStart, 60);
   audio.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = audio.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1;
   for (const [n, k] of Object.entries(CLIPS)) { const s = atob(k.d), N = s.length >> 1, b = c.createBuffer(1, N, k.r), o = b.getChannelData(0); for (let i = 0; i < N; i++) { const v = s.charCodeAt(i * 2) | s.charCodeAt(i * 2 + 1) << 8; o[i] = (v > 32767 ? v - 65536 : v) / 32768; } audio.buf[n] = b; }
   // Filtro de voz de loro: saturación, aspereza y resonancia nasal
@@ -956,7 +1054,7 @@ function setPan(p, v) { if (p.positionX) { p.positionX.value = v.x; p.positionY.
 function listener() {
   if (!audio.ctx) return; const l = audio.ctx.listener, f = v3(0, 0, -1).applyQuaternion(camera.quaternion), u = v3(0, 1, 0).applyQuaternion(camera.quaternion), p = camera.position;
   if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); }
-  setPan(audio.pBird, (audio.at || bird).position);
+  setPan(audio.pBird, (audio.at || bird).position); setPan(audio.pWing, bird.position);
 }
 const running = () => audio.ctx && audio.ctx.state === 'running';
 function playBuf(b, dest, rate = 1, vol = 1) { const c = audio.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(dest); s.start(); s.onended = () => g.disconnect(); return b.duration / rate; }
@@ -996,7 +1094,7 @@ function voiceLevel() { // amplitud real si suena; si no, la envolvente prevista
 function sfx(k, { g = .3, rate = 1, lp = 6000 } = {}) {
   if (!running() || audio.muted) return; const v = audio.vary ??= {}, n = { crac: 4, pico: 4, masca: 3, pluma: 3 }[k]; let i; do i = 1 + (R() * n | 0); while (i === v[k]); v[k] = i; const b = audio.buf[k + i]; if (!b) return;
   const c = audio.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(), d = Math.min(1, 5 / camera.position.distanceTo(headPos)) ** 1.3 * g * rR(.8, 1.1); if (d < .004) return;
-  s.buffer = b; s.playbackRate.value = rate * rR(.92, 1.08); f.type = 'lowpass'; f.frequency.value = lp; a.gain.value = d; s.connect(f); f.connect(a); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(_a.copy(headPos).project(camera).x * .6, -.7, .7); a.connect(p); p.connect(audio.master); } else a.connect(audio.master); s.start(t); audio.sfxN = (audio.sfxN || 0) + 1; (audio.log ??= []).push(k); if (audio.log.length > 60) audio.log.shift();
+  s.buffer = b; s.playbackRate.value = rate * rR(.92, 1.08); f.type = 'lowpass'; f.frequency.value = lp; a.gain.value = d; s.connect(f); f.connect(a); if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(_a.copy(headPos).project(camera).x * .6, -.7, .7); a.connect(p); p.connect(audio.bus[k === 'pluma' ? 'plumas' : 'comer']); } else a.connect(audio.bus[k === 'pluma' ? 'plumas' : 'comer']); s.start(t); audio.sfxN = (audio.sfxN || 0) + 1; (audio.log ??= []).push(k); if (audio.log.length > 60) audio.log.shift();
 }
 function tuckWings(dt) { // con la pareja al lado, el ala de ese lado se abre menos
   const o = duo.on ? (S === ME.S ? MATE.S : ME.S) : null; let l = 0, rr_ = 0; if (o && (S.st === 'fly' || S.st === 'crouch' || S.st === 'perch')) { const d = _a.copy(o.pos).sub(S.pos).applyQuaternion(_q.copy(bird.quaternion).invert()), k = sstep(2.5, 1.35, Math.hypot(d.x, d.z)) * sstep(2.2, 1.3, Math.abs(d.y)); if (d.x > 0) l = k; else rr_ = k; }
@@ -1009,8 +1107,8 @@ function bodySounds(dt) { // acicalarse: el pico recorre la pluma; esponjarse: s
   const ch = S.chew ? Math.floor(S.time * 21 / (2 * PI) + .1) : 0; if (ch && S.sCh && ch !== S.sCh) sfx('masca', S.kind === 'fruta' ? { g: .13, rate: .75, lp: 850 } : S.kind === 'cereal' ? { g: .13, rate: 1.1, lp: 2600 } : { g: .15, rate: 1, lp: 3000 }); S.sCh = ch;
 }
 function flapSound(v) {
-  if (!running() || audio.muted) return; const c = audio.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = audio.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(1100, t); f.frequency.exponentialRampToValueAtTime(260, t + .05);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .45, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + .07); n.connect(f); f.connect(g); g.connect(audio.pBird); n.start(t, R() * .8); n.stop(t + .09);
+  if (!running() || audio.muted) return; const c = audio.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = audio.noise; f.type = 'lowpass'; f.frequency.setValueAtTime(720, t); f.frequency.exponentialRampToValueAtTime(190, t + .06);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * .42, t + .018); g.gain.exponentialRampToValueAtTime(.0008, t + .085); n.connect(f); f.connect(g); g.connect(audio.pWing); n.start(t, R() * .8); n.stop(t + .1);
 }
 
 /* ───────────────────────── Comportamiento y física ─────────────────────────
@@ -1071,7 +1169,7 @@ function nextSegs() { // decide el siguiente tramo del circuito
 }
 function takeoff(target) {
   if (S.st === 'nest') { S.nAfter = { t: target }; ui(); return; } if (S === ME.S && target !== 1) S.wantNest = false;
-  if (S.st === 'fly') { if (S.segs.some(g => g.final)) return; S.target = target; return; }
+  if (S.st === 'fly') { if (S.segs.some(g => g.final)) { if (S === ME.S) S.qT = { t: target, w: 0 }; return; } S.target = target; return; }
   if (S.st === 'crouch') { S.target = target; return; }
   if (S.perch === 3 && !S.gOk) { if (S.gGo) S.gGo.t = target; else { gDrop(); dropFood(); S.act = null; const c = S === MATE.S && duo.gj ? duo.gj : groundPick(); if (S === ME.S) duo.gj = c; S.gGo = { ...c, t: target, n: 0 }; } ui(); return; } // antes de saltar se gira hacia el lado despejado
   dropFood(); S.st = 'crouch'; S.t = 0; S.target = target; S.act = null; S.step = null; if (R() < .6) call('short'); ui();
@@ -1379,39 +1477,47 @@ function crouch(dt) { // se agacha, levanta las alas y empuja con las patas
 }
 const YIN = NAZ + PI, YOUT = NAZ, PEEK = 4.92, nestR = s => 9 - s, inTunnel = r => sstep(6.3, 5.2, r);
 const barSag = r => perches[1].d * perches[1].flex * clamp((r - 5.2) / 3.8, 0, 1.1) ** 2;
-function nestPos(o) { const k = inTunnel(S.nr); o.copy(PALM).addScaledVector(NDIR, S.nr).addScaledVector(NLAT, S.nl * sstep(5.75, 4.7, S.nr)); o.y = FLOOR + barSag(S.nr) + lerp(HGT, .40, k) + S.dip + .012 * Math.sin(S.gait * 4 * PI) * Math.min(1, Math.abs(S.nv)); return o; }
-function nestFoot(sd) { // paso a paso: el pie apoyado no resbala, el otro se adelanta
-  const m = sd === 'L' ? 1 : -1, u = ((S.gait + (m > 0 ? 0 : .5)) % 1 + 1) % 1, am = Math.min(1, Math.abs(S.nv) / .5 + (S.nturn || 0)), fw = (u < .5 ? lerp(.085, -.085, u * 2) : lerp(-.085, .085, sstep(0, 1, (u - .5) * 2))) * am, up = u > .5 ? .05 * Math.sin((u - .5) * 2 * PI) * am : 0;
-  const h = v3(Math.sin(S.nyaw), 0, Math.cos(S.nyaw)), l = v3(h.z, 0, -h.x), o = h.multiplyScalar(fw).addScaledVector(l, .085 * m), bar = 1 - inTunnel(S.nr), across = o.dot(NLAT); o.addScaledVector(NLAT, -across * .62 * bar);
-  o.addScaledVector(NDIR, S.nr).addScaledVector(NLAT, S.nl * sstep(5.75, 4.7, S.nr)).add(PALM); o.y = FLOOR + barSag(S.nr) + .0175 + up; return o;
+function nestPos(o) { const k = inTunnel(S.nr); o.copy(PALM).addScaledVector(NDIR, S.nr).addScaledVector(NLAT, S.nl * sstep(5.75, 4.7, S.nr)); o.y = FLOOR + barSag(S.nr) + lerp(HGT, .40, k) + S.dip - .010 * Math.cos(S.gait * 4 * PI) * (S.nact || 0); const w = .026 * Math.sin(S.gait * 2 * PI) * (S.nact || 0); o.x += Math.cos(S.nyaw) * w; o.z -= Math.sin(S.nyaw) * w; return o; }
+function nestRest(sd, o, fw = 0, dy = 0) { // sitio natural de cada pie bajo el cuerpo; sobre el palo van casi en fila
+  const m = sd === 'L' ? .085 : -.085, y = S.nyaw + dy; o.set(Math.cos(y) * m, 0, -Math.sin(y) * m); const bar = 1 - inTunnel(S.nr), ac = o.dot(NLAT); o.addScaledVector(NLAT, -ac * .62 * bar);
+  return o.addScaledVector(NDIR, S.nr + fw).addScaledVector(NLAT, S.nl * sstep(5.75, 4.7, S.nr)).add(PALM);
 }
-function nestStart(q) { dropFood(); S.act = null; S.walk = undefined; S.step = null; S.st = 'nest'; S.nr = nestR(S.sm ?? S.s); S.nyaw = S.yaw; S.nv = 0; S.nq = q; S.callT = 0; S.nextLook = 0; }
+function nestSteps(dt, v, w) { // el pie apoyado no se mueve; el otro va a donde hará falta
+  if (!S.nf) S.nf = { L: { p: nestRest('L', v3()), a: v3(), y: S.nyaw, b: S.nyaw, up: 0, sw: false }, R: { p: nestRest('R', v3()), a: v3(), y: S.nyaw, b: S.nyaw, up: 0, sw: false } };
+  let rate = Math.abs(v) / .46 + Math.abs(w) * .8, off = 0; for (const k of ['L', 'R']) off = Math.max(off, nestRest(k, _t0).setY(0).distanceTo(_c.copy(S.nf[k].p).setY(0)), Math.abs(angDiff(S.nf[k].y, S.nyaw)) * .12);
+  const go = Math.abs(v) > .10 || Math.abs(w) > .25, g0 = S.gait, need = off > .022; S.nact = damp(S.nact || 0, go ? 1 : 0, 7, dt); S.nset = !go && !need && Math.abs(g0 * 2 - Math.round(g0 * 2)) < 1e-4;
+  if (go) rate = Math.max(rate, 1.5); else rate = 2.2; let g1 = g0 + rate * dt; if (!go && !need) g1 = Math.min(g1, Math.ceil(g0 * 2 - 1e-4) / 2); S.gait = g1;
+  for (const [k, h] of [['L', 0], ['R', .5]]) { const f = S.nf[k], u = ((g1 + h) % 1 + 1) % 1, moving = !S.nset && u > .5; if (moving && !f.sw) { f.a.copy(f.p); f.b = f.y; } f.sw = moving; if (!moving) { f.up = 0; continue; }
+    const t = (u - .5) * 2, e = sstep(.05, .95, t); nestRest(k, _t0, go ? v / (4 * rate) : 0, go ? w / (4 * rate) : 0); f.p.lerpVectors(f.a, _t0, e); f.y = f.b + angDiff(f.b, S.nyaw + (go ? w / (4 * rate) : 0)) * e; f.up = .055 * Math.sin(PI * t) * Math.min(1, .35 + f.a.distanceTo(_t0) * 5); }
+}
+function nestFoot(sd) { const f = S.nf?.[sd]; if (!f) { const o = nestRest(sd, v3()); o.y = FLOOR + barSag(S.nr) + .0175; return o; } const o = v3().copy(f.p); _t0.copy(f.p).sub(PALM); const r = _t0.dot(NDIR), x = _t0.dot(NLAT), b = sstep(5.35, 5.6, r); o.y = FLOOR + barSag(r) + .0175 - b * (clamp((7.4 - r) * .0172, 0, .032) + Math.min(.02, x * x * 9)) + f.up; return o; } // el palo baja un poco hacia la boca y es redondo
+function nestStart(q) { dropFood(); S.act = null; S.walk = undefined; S.step = null; S.st = 'nest'; S.nr = nestR(S.sm ?? S.s); S.nyaw = S.yaw; S.nv = 0; S.nq = q; S.callT = 0; S.nextLook = 0; S.ntv = 0; S.nf = null; S.gait = 0; S.nact = 0; S.nend = 0; }
 function nestLogic(dt) {
   S.grip = damp(S.grip, 1, 22, dt); S.legF = damp(S.legF, 0, 6, dt); S.amp = damp(S.amp, 0, 9, dt); S.fold = damp(S.fold, 1, 9, dt); S.fan = damp(S.fan, .02, 6, dt); S.hold = clamp(S.hold - dt / .4, 0, 1); S.hs = S.hold > .02 ? S.hs : null; S.reach = damp(S.reach, 0, 9, dt); S.nib = damp(S.nib, 0, 9, dt); S.ikw = damp(S.ikw || 0, 0, 9, dt); S.preen = damp(S.preen, 0, 9, dt); S.puff = damp(S.puff, 0, 6, dt); S.shk = damp(S.shk, 0, 9, dt); S.fluff = damp(S.fluff, S.peek ? .16 : .04, 5, dt); S.yawO = 0;
   const real = dt / Math.max(.1, T.scale); if (S.callT > 0) S.callT -= real; if (S.talk > 0) S.talk -= real;
   const q = S.nq[0]; let v = 0, turn = 0, done = !q;
   if (q) { S.nt = (S.nt || 0) + dt;
-    if (q.k === 'turn') { let d = angDiff(S.nyaw, q.y); if (Math.abs(d) > 2.4 && !S.ntd) { const a = S.nyaw + PI / 2; S.ntd = (Math.sin(a) * NLAT.x + Math.cos(a) * NLAT.z) * (S.nl || 1) > 0 ? 1 : -1; } if (S.ntd && Math.abs(d) > 1.6 && Math.sign(d) !== S.ntd) d = 3 * S.ntd; turn = clamp(d, -4.6 * dt, 4.6 * dt); // gira hacia fuera, de espaldas a la otra
-      S.nyaw += turn; done = Math.abs(d) < .02; }
-    else if (q.k === 'to') { const d = q.r - S.nr; v = Math.sign(d) * Math.min(q.v || 2.3, Math.abs(d) * 7 + .15); done = Math.abs(d) < .015; if (q.l !== undefined) S.nl = damp(S.nl, q.l, 5, dt); }
-    else if (q.k === 'wait') done = S.nt > q.t; else if (q.k === 'until') done = q.f() || S.nt > 9; else if (q.k === 'do') { q.f(); done = true; }
+    if (q.k === 'turn') { let d = angDiff(S.nyaw, q.y); if (Math.abs(d) > 2.4 && !S.ntd) { const a = S.nyaw + PI / 2; S.ntd = (Math.sin(a) * NLAT.x + Math.cos(a) * NLAT.z) * (S.nl || 1) > 0 ? 1 : -1; } if (S.ntd && Math.abs(d) > 1.6 && Math.sign(d) !== S.ntd) d = 3 * S.ntd; S.ntv = damp(S.ntv || 0, clamp(d * 4.5, -2.9, 2.9), 9, dt); turn = Math.abs(S.ntv * dt) > Math.abs(d) ? d : S.ntv * dt; // gira hacia fuera, de espaldas a la otra
+      S.nyaw += turn; done = Math.abs(d) < .03; }
+    else if (q.k === 'to') { const d = q.r - S.nr; v = Math.sign(d) * Math.min(q.v || 1.5, Math.abs(d) * 4.2 + .12); done = Math.abs(d) < .015; if (q.l !== undefined) S.nl = damp(S.nl, q.l, 5, dt); }
+    else if (q.k === 'wait') done = S.nt > q.t; else if (q.k === 'until') done = q.f() || S.nt > 16; else if (q.k === 'do') { q.f(); done = true; }
     S.peek = !!q.peek; if (done) { S.nq.shift(); S.nt = 0; S.ntd = 0; }
   }
-  S.nv = damp(S.nv, v, 14, dt); if (Math.abs(v) > 0 || Math.abs(S.nv) > .01) S.nr += (q && q.k === 'to' ? clamp(S.nv * dt, -Math.abs(q.r - S.nr), Math.abs(q.r - S.nr)) : 0);
-  S.nturn = damp(S.nturn || 0, Math.min(1, Math.abs(turn / dt) / 2), 12, dt); S.gait += S.nv * Math.sign(Math.cos(S.nyaw - NAZ) || 1) * dt / .34 + Math.abs(turn) * .55;
+  S.nv = damp(S.nv, v, 8, dt); if (Math.abs(v) > 0 || Math.abs(S.nv) > .01) S.nr += (q && q.k === 'to' ? clamp(S.nv * dt, -Math.abs(q.r - S.nr), Math.abs(q.r - S.nr)) : 0);
+  if (!turn) S.ntv = damp(S.ntv || 0, 0, 12, dt); nestSteps(dt, q && q.k === 'to' ? S.nv : 0, turn / dt || 0);
   const k = inTunnel(S.nr), side = Math.abs(Math.sin(S.nyaw - NAZ)); spring(S, 'dip', 'dipV', S.talk > 0 ? .02 * Math.sin(S.time * 15) : 0, 16, .5, dt); spring(S, 'pitch', 'pitchV', (S.peek ? 44 : lerp(lerp(30, 56, side * (1 - Math.min(1, Math.abs(S.nv)))), 15, k)) * D, 9, .8, dt);
-  S.roll = damp(S.roll, .05 * Math.sin(S.gait * 2 * PI) * Math.min(1, Math.abs(S.nv)), 10, dt); S.yaw = S.nyaw; nestPos(S.pos); S.vel.set(0, 0, 0); tailPhysics(0, lerp(0, -.05, k), dt);
-  if (!S.nq.length) { S.st = 'perch'; S.perch = 1; S.s = S.sm = nestR(S.nr); S.feet.L = S.s + .085; S.feet.R = S.s - .085; S.lean = S.leanV = S.fw = S.fwV = 0; S.nextAct = rR(2, 4); if (S === ME.S) { cam.settle = 2; ui(); if (S.nAfter) { const a = S.nAfter; S.nAfter = null; takeoff(a.t); } } }
+  S.roll = damp(S.roll, -.075 * Math.sin(S.gait * 2 * PI) * S.nact, 16, dt); S.yaw = S.nyaw + .045 * Math.sin(S.gait * 2 * PI) * S.nact; nestPos(S.pos); S.vel.set(0, 0, 0); tailPhysics(0, lerp(0, -.05, k), dt);
+  if (!S.nq.length && (S.nset && S.nact < .06 || (S.nend = (S.nend || 0) + dt) > 1.6)) { S.st = 'perch'; S.perch = 1; S.yaw = S.nyaw; S.s = S.sm = nestR(S.nr); S.feet.L = S.s + .085; S.feet.R = S.s - .085; S.lean = S.leanV = S.fw = S.fwV = 0; S.nextAct = rR(2, 4); if (S === ME.S) { cam.settle = 2; ui(); if (S.nAfter) { const a = S.nAfter; S.nAfter = null; takeoff(a.t); } } }
 }
 const TURNIN = { k: 'turn', y: YIN }, LOOKOUT = t => ({ k: 'wait', t, peek: true });
 function nestEnter() { // entra sola y sale con su pareja; si ya son dos, entran y salen juntas
   S.wantNest = false; const both = duo.on, pY = perches[1].yaw, L = .46;
   const mateIn = () => both ? MATE.S.nr < 3 : true, mateOut = r => () => MATE.S.st !== 'nest' || MATE.S.nr > r;
-  const mine = d => [{ k: 'wait', t: d }, TURNIN, { k: 'to', r: 2.55, v: 2.4, l: L }, { k: 'turn', y: YOUT }, { k: 'until', f: mateIn }, { k: 'wait', t: .9 }, { k: 'do', f: () => { if (!duo.on) { duo.on = true; use(MATE); Object.assign(S, newS(), { st: 'nest', nr: 2.5, nl: -L, nyaw: YOUT, yaw: YOUT, time: rR(0, 9), nq: outMate() }); nestPos(S.pos); pose(); use(ME); showMate(true); ui(); } else MATE.S.nq = outMate(); call(); } }, { k: 'to', r: PEEK, v: 1.6, l: L, peek: true }, LOOKOUT(2.6), { k: 'until', f: mateOut(5.05), peek: true }, { k: 'to', r: 3.7, v: 1.4, l: L }, { k: 'until', f: () => MATE.S.st !== 'nest' }, { k: 'to', r: 8.3, v: 2.3, l: 0 }, { k: 'turn', y: pY }];
-  const outMate = () => [{ k: 'wait', t: .35 }, { k: 'to', r: PEEK, v: 1.7, l: -L, peek: true }, LOOKOUT(3.1), { k: 'to', r: 10.0, v: 2.3, l: 0 }, { k: 'turn', y: pY }];
-  const first = !both || S.s > MATE.S.s; nestStart(mine(first ? .15 : 1.5)); if (both) { duo.allo = null; use(MATE); nestStart([{ k: 'wait', t: first ? 1.5 : .15 }, TURNIN, { k: 'to', r: 2.55, v: 2.4, l: -L }, { k: 'turn', y: YOUT }, { k: 'wait', t: 30 }]); use(ME); } cam.settle = 3; ui();
+  const mine = d => [{ k: 'wait', t: d }, TURNIN, { k: 'to', r: 6.25, v: 1.7, l: 0 }, { k: 'wait', t: both ? .35 : .9, peek: true }, { k: 'to', r: 2.55, v: 1.5, l: L }, { k: 'turn', y: YOUT }, { k: 'until', f: mateIn }, { k: 'wait', t: .4 }, { k: 'do', f: () => { if (!duo.on) { duo.on = true; use(MATE); Object.assign(S, newS(), { st: 'nest', nr: 2.5, nl: -L, nyaw: YOUT, yaw: YOUT, time: rR(0, 9), nq: outMate() }); nestPos(S.pos); pose(); use(ME); showMate(true); ui(); } else MATE.S.nq = outMate(); call(); } }, { k: 'to', r: PEEK, v: 1.2, l: L, peek: true }, LOOKOUT(2.2), { k: 'until', f: mateOut(5.05), peek: true }, { k: 'to', r: 3.7, v: 1.2, l: L }, { k: 'until', f: () => MATE.S.st !== 'nest' || MATE.S.nr > 8.4 }, { k: 'to', r: 8.3, v: 1.6, l: 0 }, { k: 'turn', y: pY }];
+  const outMate = () => [{ k: 'wait', t: .35 }, { k: 'to', r: PEEK, v: 1.2, l: -L, peek: true }, LOOKOUT(2.7), { k: 'to', r: 10.0, v: 1.7, l: 0 }, { k: 'turn', y: pY }];
+  const first = !both || S.s > MATE.S.s; nestStart(mine(first ? .15 : 1.5)); if (both) { duo.allo = null; use(MATE); nestStart([{ k: 'wait', t: first ? 1.5 : .15 }, TURNIN, { k: 'to', r: 2.55, v: 1.6, l: -L }, { k: 'turn', y: YOUT }, { k: 'wait', t: 30 }]); use(ME); } cam.settle = 3; ui();
 }
-function nestGo() { if (S.st === 'nest') return; S.wantNest = true; if (!(S.st === 'perch' && S.perch === 1)) takeoff(1); }
+function nestGo() { duo.love = false; if (S.st === 'nest') return; S.wantNest = true; if (!(S.st === 'perch' && S.perch === 1)) takeoff(1); }
 /* ═════ Pareja: vuelan juntas, se acercan y se acicalan la una a la otra ═════ */
 function pairCopy(n, kind) { if (S !== ME.S || !mateOf()) return; if (duo.allo) endAllo(); if (n !== 'allo') duo.copy = { n, kind, t: rR(.25, .6) }; }
 const headAt = (z, a) => bodyP(sOf(z), a * D, v3()).sub(bindPos.head), ALLO = [ // sitio en la cabeza de la otra, y postura que pone ella: mirada (abajo/arriba) y ladeo
@@ -1428,8 +1534,21 @@ function alloStep(dt) {
   if (A.t <= dt * 2) g.prT.copy(pt); g.prT.lerp(pt, 1 - Math.exp(-13 * dt)); g.pry = damp(g.pry, 62, 7, dt); g.prp = damp(g.prp, 12 - 38 * si.p, 7, dt); g.prG = u > .2 && u < .9 ? 1 : 0; g.prN = work && u > .22 && u < .88;
   if (!work && A.t > ALLOT * ALLON + 1.1) { if (--A.turns > 0) { A.give = Rr; A.t = 0; A.order.sort(() => R() - .5); } else endAllo(); }
 }
+function loveGo() { duo.love = true; menu(false); for (const c of duo.on ? [ME, MATE] : [ME]) { use(c); dropFood(); S.act = null; } use(ME); loveTick(); ui(); }
+function loveTick() { // busca a su pareja, sube a una rama si hace falta y empieza
+  const A = ME.S, M = MATE.S;
+  if (!duo.on) { if (A.st === 'perch') { if (A.perch !== 1) { if (!A.gGo) takeoff(1); } A.wantNest = true; } else if (A.st === 'fly' && A.target !== 1) { takeoff(1); A.wantNest = true; } return; }
+  if (A.st === 'nest' || M.st === 'nest' || A.wantNest) return;
+  if (A.st === 'fly') { if (A.target === null || A.target === 3) takeoff(0); return; }
+  if (A.st === 'perch' && A.perch === 3) { if (!A.gGo) takeoff(0); return; }
+  if (!mateOf() || A.step || M.step || Math.abs(M.s - A.s) > .75) return;
+  duo.love = false; if (duo.allo) endAllo(); for (const c of [ME, MATE]) { use(c); dropFood(); S.act = null; } use(ME); startAllo(); ui();
+}
 function pairLogic(dt) {
-  const A = ME.S, M = MATE.S; if (!duo.on) return;
+  const A = ME.S, M = MATE.S;
+  if (A.qT && A.st === 'perch' && (A.qT.w += dt) > .45) { const q = A.qT; A.qT = null; if (q.t !== A.perch) takeoff(q.t); } // la orden que llegó mientras aterrizaba
+  if (duo.love && !A.qT) loveTick();
+  if (!duo.on) return;
   if (duo.copy && (duo.copy.t -= dt) < 0) { const c = duo.copy; duo.copy = null; if (mateOf() && !M.walk) { use(MATE); startAct(c.n, -A.side, c.kind); use(ME); } }
   // Despegan casi a la vez y aterrizan una detrás de otra
   if (A.st === 'crouch' && !duo.tk) { duo.tk = true; duo.wait = .26; } if (A.st === 'perch' || A.st === 'nest') duo.tk = false;
@@ -1457,7 +1576,7 @@ function poop() { // heces verdes en espiral, uratos blancos y algo de líquido
   for (let i = 0; i < 6; i++) bit(k.g.position, k.v.clone().add(v3(rR(-1.1, 1.1), rR(-2, 1), rR(-1.1, 1.1))), i < 4 ? 0xf0eee6 : 0xc9cfb8, rR(.003, .0065), .4);
 }
 function poopUpdate(dt) { for (const k of poops) if (k.on) { k.v.y -= GRAV * dt; k.v.multiplyScalar(Math.exp(-.25 * dt)); k.g.position.addScaledVector(k.v, dt); k.g.rotateX(k.w * dt); if (k.g.position.y < .06) { k.on = k.g.visible = false; const m = splats[splatN = (splatN + 1) % splats.length]; m.position.set(k.g.position.x, .03 + splatN * .0006, k.g.position.z); m.rotation.z = R() * 7; m.scale.setScalar(rR(.75, 1.15)); m.visible = true; plof(k.g.position); } } }
-function plof(p) { if (!running() || audio.muted) return; const c = audio.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = clamp(6 / camera.position.distanceTo(p), 0, 1); n.buffer = audio.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(240, t + .06); f.Q.value = 1.2; g.gain.setValueAtTime(.5 * d, t); g.gain.exponentialRampToValueAtTime(.0008, t + .09); n.connect(f); f.connect(g); g.connect(audio.master); n.start(t, R() * .8); n.stop(t + .1); }
+function plof(p) { if (!running() || audio.muted) return; const c = audio.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = clamp(6 / camera.position.distanceTo(p), 0, 1); n.buffer = audio.noise; f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(240, t + .06); f.Q.value = 1.2; g.gain.setValueAtTime(.5 * d, t); g.gain.exponentialRampToValueAtTime(.0008, t + .09); n.connect(f); f.connect(g); g.connect(audio.bus.plumas); n.start(t, R() * .8); n.stop(t + .1); }
 
 /* Expresión: párpados, pupila, mirada y plumas de la cara según lo que hace */
 function express(dt) {
@@ -1541,7 +1660,7 @@ function neckIK(target, w, aim) {
 }
 function neckHold() { // reflejo de estabilización: el cuello compensa el vaivén del cuerpo
   const c = _d.setFromMatrixPosition(B.chest.matrixWorld), P = S.hPrev, on = S.st === 'perch' || S.st === 'nest' || S.st === 'crouch'; if (!P || !on || P.distanceTo(c) > .25) { S.hPrev = (P || v3()).copy(c); S.hOff.set(0, 0, 0); return; }
-  S.hOff.sub(_a.copy(c).sub(P)).multiplyScalar(Math.exp(-(S.step ? 7 : 3.2) * (S.dt || 0))).clampLength(0, .075); P.copy(c); const w = (1 - Math.min(1, S.preen + (S.ikw || 0) + S.pk + (S.recv ? 1 : 0) + S.shk)); if (over.neck !== null || w < .02 || S.hOff.length() < .0015) return;
+  S.hOff.sub(_a.copy(c).sub(P)).multiplyScalar(Math.exp(-(S.step ? 7 : 3.2) * (S.dt || 0))).clampLength(0, .075); P.copy(c); const w = (1 - Math.min(1, S.preen + (S.ikw || 0) + S.pk + (S.recv ? 1 : 0) + S.shk)) * (S.st === 'nest' ? .4 : 1); if (over.neck !== null || w < .02 || S.hOff.length() < .0015) return;
   const cq = B.chest.getWorldQuaternion(new Q4()); NK.forEach((n, i) => nkQ[i].copy(B[n].quaternion)); const fk = () => { for (let i = 0; i < 4; i++) { if (i) nkP[i].copy(B[NK[i]].position).applyQuaternion(nkW[i - 1]).add(nkP[i - 1]); else nkP[0].copy(B.n1.position).applyMatrix4(B.chest.matrixWorld); nkW[i].copy(i ? nkW[i - 1] : cq).multiply(nkQ[i]); } };
   fk(); const H = nkP[3].clone().addScaledVector(S.hOff, w), aim = nkW[3].clone();
   for (let k = 0; k < 7; k++) for (let j = 2; j >= 0; j--) { _q.setFromUnitVectors(_a.copy(nkP[3]).sub(nkP[j]).normalize(), _u.copy(H).sub(nkP[j]).normalize()); const q = nkQ[j]; q.copy((j ? nkW[j - 1] : cq).clone().invert().multiply(_q.multiply(nkW[j]))); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const a = 2 * Math.acos(clamp(q.w, -1, 1)); if (a > nkL[j]) q.copy(Iq.clone().slerp(q, nkL[j] / a)); fk(); }
@@ -1561,12 +1680,12 @@ function leg(sd, grip) { // cinemática inversa: rodilla → tobillo → pie, co
   const ca = clamp((TIB * TIB + L * L - TAR * TAR) / (2 * TIB * L), -1, 1), sa = Math.sqrt(1 - ca * ca), dt_ = d.clone().multiplyScalar(ca).addScaledVector(pole, sa), ank = Kp.clone().addScaledVector(dt_, TIB), da = Kp.clone().addScaledVector(d, L).sub(ank).normalize();
   basis(dt_.negate(), X, q0); B['tib' + sd].quaternion.copy(q0); basis(da.negate(), X, q1); B['tar' + sd].quaternion.copy(q0.clone().invert().multiply(q1));
   // El pie se orienta con la rama; en vuelo los dedos quedan recogidos hacia atrás
-  const perchQ = rq.clone().invert().multiply(qa(Y, S.st === 'nest' ? S.nyaw : flat && !fin ? S.gfy[sd] : p.yaw)), air = qa(X, lerp(3.02, -.35, S.legF)), fq = air.slerp(perchQ, grip); if (ho) fq.slerp(rq.clone().invert().multiply(qa(Y, S.yaw)).multiply(holdQ(m)), sstep(.15, .9, ho)); B['foot' + sd].quaternion.copy(q1.clone().invert().multiply(fq));
+  const perchQ = rq.clone().invert().multiply(qa(Y, S.st === 'nest' ? S.nf?.[sd].y ?? S.nyaw : flat && !fin ? S.gfy[sd] : p.yaw)), air = qa(X, lerp(3.02, -.35, S.legF)), fq = air.slerp(perchQ, grip); if (ho) fq.slerp(rq.clone().invert().multiply(qa(Y, S.yaw)).multiply(holdQ(m)), sstep(.15, .9, ho)); B['foot' + sd].quaternion.copy(q1.clone().invert().multiply(fq));
   const lift = S.step && S.step.f === sd ? Math.sin(PI * Math.min(1, S.step.t)) : flat && S.gst && S.gst.f === sd ? -.5 * Math.sin(PI * S.gst.t) * S.gst.h : 0, open = lift < 0 ? .86 + lift * .7 : Math.max(lift * .8, ho * .16 * (S.regrip || 0), ho > .02 ? sstep(1, .8, ho) * sstep(0, .3, ho) * .34 : 0, S.legF * (1 - grip), nestAl * .86);
   toes[sd].forEach(j => { for (let i = 0; i < 4; i++) j[i].rotation.x = lerp(lerp(1.05, wrap[i] * (1 + (FOODS[S.kind].curl - 1) * sstep(.7, 1, ho)), grip), i ? .08 : -.12, open); });
 }
 function pose() {
-  S.neckUp = lerp(S.neckUp ?? 1, S.st === 'nest' ? (S.peek ? .55 : .15) : S.st === 'perch' ? 1 - Math.max(S.preen, S.nib, S.reach, S.pk) : 0, .12);
+  S.neckUp = lerp(S.neckUp ?? 1, S.st === 'nest' ? lerp(.8, S.peek ? .5 : .2, inTunnel(S.nr)) : S.st === 'perch' ? 1 - Math.max(S.preen, S.nib, S.reach, S.pk) : 0, S.st === 'nest' || S.st === 'perch' && S.perch === 1 && S.neckUp < .9 && !S.act ? .05 : .12);
   bird.position.copy(S.pos); 
   bird.quaternion.copy(ry(S.yaw)).multiply(rx(-S.pitch - (S.st === 'fly' ? Math.cos(S.ph) * S.amp * .03 : 0))).multiply(rz(S.roll));
   const fold = over.open !== null ? 1 - over.open : S.fold, fo = over.flap !== null ? over.flap * D : 0, st = S.act === 'stretch' && over.open === null ? (.55 - .15 * S.gk) * Math.sin(PI * clamp(S.actT / S.dur, 0, 1)) : 0;
@@ -1651,36 +1770,41 @@ canvas.addEventListener('pointerleave', () => mouse.on = false);
 canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; ndc(e); const h = pick(); if (!h) return; if (h.nest) nestGo(); else if (h.bird === 2) { if (duo.on) { use(MATE); react(); use(ME); } } else if (h.bird) react(); else if (h.ground) { tossCrumbs(mouse.hit); goGround(); } else goPerch(h.perch); });
 function react() { if (S.st === 'nest') { call(); return; } if (duo.allo) endAllo(); dropFood(); S.act = null; S.preen *= .5; if (S.st === 'perch') { S.dipV -= .9; S.curious = true; S.interest = 6; S.nextLook = 0; } call(); }
 function goGround() { S.gEat = 7; if (duo.on) MATE.S.gEat = 7; if (S.st === 'perch' && S.perch === 3) { if (!S.gGo) { S.act = null; dropFood(); } } else takeoff(3); }
-function goPerch(i) { if (i === 3) { goGround(); return; } if (S.st === 'perch' && S.perch === i) { if (!duo.on) S.walk = R() * 1.4 - .7; return; } takeoff(i); }
+function goPerch(i) { duo.love = false; if (i === 3) { goGround(); return; } if (S.st === 'perch' && S.perch === i) { if (!duo.on) S.walk = R() * 1.4 - .7; return; } takeoff(i); }
 
 const $ = id => document.getElementById(id);
-function ui() { const S = ME.S; $('bLove').hidden = !duo.on || S.st === 'perch' && S.perch === 3; $('bNest').disabled = S.st === 'nest'; $('bFly').textContent = S.st === 'nest' ? (S.nAfter ? 'Saliendo…' : 'Volar') : S.st === 'perch' ? 'Volar' : S.target !== null ? 'Aterrizando…' : 'Posarse'; }
-function flyBtn() { if (S.st === 'nest') { takeoff(null); return; } if (S.st === 'perch') takeoff(null); else if (S.target === null) { if (S.st === 'fly') landNow(); else S.target = S.perch; } ui(); }
+function ui() { const S = ME.S; $('bLove').textContent = duo.love ? 'Mimos…' : 'Mimos'; $('bNest').disabled = S.st === 'nest'; $('bFly').textContent = S.st === 'nest' ? (S.nAfter ? 'Saliendo…' : 'Volar') : S.st === 'perch' ? 'Volar' : S.target !== null ? 'Aterrizando…' : 'Posarse'; }
+function flyBtn() { duo.love = false; if (S.st === 'nest') { takeoff(null); return; } if (S.st === 'perch') takeoff(null); else if (S.target === null) { if (S.st === 'fly') landNow(); else S.target = S.perch; } ui(); }
 function setQuality(hi) { T.hi = hi; renderer.setPixelRatio(Math.min(devicePixelRatio, hi ? 2 : 1)); const s = hi ? 4096 : 2048; if (sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } $('bQual').textContent = 'Calidad: ' + (hi ? 'alta' : 'baja'); resize(); }
 function setAuto() { for (const k in over) over[k] = null; document.querySelectorAll('#panel label').forEach(l => { l.classList.remove('man'); l.querySelector('span').textContent = 'auto'; }); }
 const press = (id, v) => $(id).setAttribute('aria-pressed', v);
 const actions = {
-  bFly: flyBtn, bCall: react, bTalk: () => speak(), bRep: repeat, bEat: () => menu($('foods').hidden), bNest: nestGo, bLove: () => { if (mateOf()) { if (duo.allo) endAllo(); for (const c of [ME, MATE]) { use(c); dropFood(); S.act = null; } use(ME); startAllo(); } }, bPoop: () => { if (S.st === 'perch') { S.walk = undefined; startAct('caca'); } }, bPreen: () => { if (S.st === 'perch') startAct('preen'); }, bPuff: () => { if (S.st === 'perch') { S.walk = undefined; startAct('fluff', 1); } },
+  bFly: flyBtn, bCall: react, bTalk: () => speak(), bRep: repeat, bEat: () => menu($('foods').hidden), bNest: nestGo, bLove: loveGo, bPoop: () => { if (S.st === 'perch') { S.walk = undefined; startAct('caca'); } }, bPreen: () => { if (S.st === 'perch') startAct('preen'); }, bPuff: () => { if (S.st === 'perch') { S.walk = undefined; startAct('fluff', 1); } },
   bSlow: () => { T.scale = T.scale === 1 ? .18 : 1; press('bSlow', T.scale !== 1); },
-  bMute: () => { audio.muted = !audio.muted; if (audio.ctx) audio.master.gain.setTargetAtTime(audio.muted ? 0 : .8, audio.ctx.currentTime, .02); press('bMute', audio.muted); },
+  bVol: () => volMenu($('vol').hidden),
+  bMute: () => { audio.muted = !audio.muted; volApply(); press('bMute', audio.muted); },
   bCam: () => { if (cam.face) cam.face = cam.follow = false; else if (cam.follow) { cam.face = true; cam.hold = 0; } else { cam.follow = true; cam.settle = 2.6; cam.hold = 0; } $('bCam').textContent = 'Cámara: ' + (cam.face ? 'cara' : cam.follow ? 'seguir' : 'libre'); },
   bAnat: () => { const p = $('panel'); p.hidden = !p.hidden; press('bAnat', !p.hidden); resize(); },
   bQual: () => setQuality(!T.hi),
-  bReset: () => { duo.on = false; duo.allo = duo.copy = null; duo.path.length = 0; duo.wait = 0; duo.tk = false; use(MATE); dropFood(); FD.food.visible = FD.fall.on = false; FD.husk.forEach(h => h.on = h.m.visible = false); use(ME); showMate(false); splats.forEach(m => m.visible = false); poops.forEach(k => k.on = k.g.visible = false); menu(false); dropFood(); FD.husk.forEach(h => h.on = h.m.visible = false); crumbsReset(); duo.gj = null; Object.assign(S, { gGo: null, gst: null, gDest: null, pe: null, gCr: -1, gEat: 0, gk: 0, gsw: 0, gyw: 0, gv: 0, pk: 0, gOk: false, nq: [], nAfter: null, wantNest: false, peek: false, slot: 0, rate: 1, yawO: 0, recv: 0, alloG: 0, alW: 0, alV: 0, av: 0, avB: 0, sq: 0, wag: 0, tailY: 0, sdOn: false, puff: 0, puffV: 0, shk: 0, st: 'perch', perch: 0, target: null, segs: [], s: 0, sm: 0, walk: undefined, step: null, act: null, preen: 0, hold: 0, reach: 0, nib: 0, ikw: 0, chew: 0, calm: 0, prG: 0, food: 0, pitchV: 0, rollV: 0, lean: 0, leanV: 0, fw: 0, fwV: 0, tailP: 0, tailV: 0, reply: 0, answer: 0, talk: 0, fold: 1, amp: 0, grip: 1, legF: 0, roll: 0, yaw: 0, pitch: PITCH, dip: 0, dipV: 0, landing: 0, callT: 0, nextAct: 3, fan: .05, fluff: 0 }); S.feet = { L: .085, R: -.085 }; audio.env = []; FD.food.visible = FD.fall.on = false; setAuto(); T.scale = 1; press('bSlow', false); Object.assign(view, { feathers: true, skin: true, bones: false }); toggles(); cam.follow = true; cam.face = false; $('bCam').textContent = 'Cámara: seguir'; cam.settle = cam.hold = 0; homeCam(); ui(); },
+  bReset: () => { duo.love = false; ME.S.qT = null; duo.on = false; duo.allo = duo.copy = null; duo.path.length = 0; duo.wait = 0; duo.tk = false; use(MATE); dropFood(); FD.food.visible = FD.fall.on = false; FD.husk.forEach(h => h.on = h.m.visible = false); use(ME); showMate(false); splats.forEach(m => m.visible = false); poops.forEach(k => k.on = k.g.visible = false); menu(false); dropFood(); FD.husk.forEach(h => h.on = h.m.visible = false); crumbsReset(); duo.gj = null; Object.assign(S, { gGo: null, gst: null, gDest: null, pe: null, gCr: -1, gEat: 0, gk: 0, gsw: 0, gyw: 0, gv: 0, pk: 0, gOk: false, nq: [], nAfter: null, wantNest: false, peek: false, slot: 0, rate: 1, yawO: 0, recv: 0, alloG: 0, alW: 0, alV: 0, av: 0, avB: 0, sq: 0, wag: 0, tailY: 0, sdOn: false, puff: 0, puffV: 0, shk: 0, st: 'perch', perch: 0, target: null, segs: [], s: 0, sm: 0, walk: undefined, step: null, act: null, preen: 0, hold: 0, reach: 0, nib: 0, ikw: 0, chew: 0, calm: 0, prG: 0, food: 0, pitchV: 0, rollV: 0, lean: 0, leanV: 0, fw: 0, fwV: 0, tailP: 0, tailV: 0, reply: 0, answer: 0, talk: 0, fold: 1, amp: 0, grip: 1, legF: 0, roll: 0, yaw: 0, pitch: PITCH, dip: 0, dipV: 0, landing: 0, callT: 0, nextAct: 3, fan: .05, fluff: 0 }); S.feet = { L: .085, R: -.085 }; audio.env = []; FD.food.visible = FD.fall.on = false; setAuto(); T.scale = 1; press('bSlow', false); Object.assign(view, { feathers: true, skin: true, bones: false }); toggles(); cam.follow = true; cam.face = false; $('bCam').textContent = 'Cámara: seguir'; cam.settle = cam.hold = 0; homeCam(); ui(); },
 };
-function menu(open) { $('foods').hidden = !open; $('bEat').setAttribute('aria-expanded', open); if (open) { const q = $('bEat').getBoundingClientRect(), f = $('foods'); f.style.left = clamp(q.left + q.width / 2, f.offsetWidth / 2 + 8, innerWidth - f.offsetWidth / 2 - 8) + 'px'; f.style.bottom = innerHeight - q.top + 14 + 'px'; f.querySelector('button').focus(); } }
+function volMenu(open) { const f = $('vol'); f.hidden = !open; $('bVol').setAttribute('aria-expanded', open); if (open) { menu(false); const q = $('bVol').getBoundingClientRect(); f.style.left = clamp(q.left + q.width / 2, f.offsetWidth / 2 + 8, innerWidth - f.offsetWidth / 2 - 8) + 'px'; f.style.bottom = innerHeight - $('bar').getBoundingClientRect().top + 8 + 'px'; volShow(); f.querySelector('input').focus({ focusVisible: false }); } }
+const volShow = () => document.querySelectorAll('#vol input').forEach(i => { i.value = VOL[i.dataset.v]; i.parentElement.querySelector('span').textContent = VOL[i.dataset.v] + ' %'; });
+document.querySelectorAll('#vol input').forEach(i => i.addEventListener('input', () => { audioStart(); VOL[i.dataset.v] = +i.value; if (i.dataset.v === 'todo' && audio.muted && +i.value) { audio.muted = false; press('bMute', false); } volApply(); volShow(); }));
+$('volReset').addEventListener('click', () => { audioStart(); Object.assign(VOL, VOL0); audio.muted = false; press('bMute', false); volApply(); volShow(); });
+function menu(open) { if (open) volMenu(false); $('foods').hidden = !open; $('bEat').setAttribute('aria-expanded', open); if (open) { const q = $('bEat').getBoundingClientRect(), f = $('foods'); f.style.left = clamp(q.left + q.width / 2, f.offsetWidth / 2 + 8, innerWidth - f.offsetWidth / 2 - 8) + 'px'; f.style.bottom = innerHeight - q.top + 14 + 'px'; f.querySelector('button').focus(); } }
 document.querySelectorAll('#foods button').forEach(b => b.addEventListener('click', () => { audioStart(); menu(false); if (b.dataset.f === 'pan') { if (crumbs.filter(c => c.on).length < 14) tossCrumbs(SPOT.clone().add(v3(rR(-1.6, 1.6), 0, rR(.4, 2)))); goGround(); } else if (S.st === 'perch') { S.walk = undefined; startAct('eat', undefined, b.dataset.f); } }));
-addEventListener('pointerdown', e => { if (!$('foods').hidden && !e.target.closest('#foods, #bEat')) menu(false); });
+addEventListener('pointerdown', e => { if (!$('foods').hidden && !e.target.closest('#foods, #bEat')) menu(false); if (!$('vol').hidden && !e.target.closest('#vol, #bVol')) volMenu(false); });
 function toggles() { press('tFeath', view.feathers); press('tSkin', view.skin); press('tBone', view.bones); applyView(); }
 for (const id in actions) $(id).addEventListener('click', () => { audioStart(); actions[id](); });
 $('tFeath').onclick = () => { view.feathers = !view.feathers; toggles(); }; $('tSkin').onclick = () => { view.skin = !view.skin; toggles(); }; $('tBone').onclick = () => { view.bones = !view.bones; toggles(); };
 $('auto').onclick = setAuto;
 document.querySelectorAll('#panel input').forEach(i => i.addEventListener('input', () => { const k = i.dataset.k; over[k] = +i.value; const l = i.parentElement; l.classList.add('man'); l.querySelector('span').textContent = k === 'neck' || k === 'flap' ? i.value + '°' : Math.round(i.value * 100) + ' %'; }));
 const foldBar = () => { const c = $('bar').classList.toggle('closed'); $('fold').textContent = c ? '▴ Controles' : '▾'; $('fold').setAttribute('aria-expanded', !c); }; $('fold').onclick = foldBar;
-const keys = { v: 'bFly', g: 'bCall', t: 'bTalk', e: 'bRep', o: 'bEat', p: 'bPreen', f: 'bPuff', n: 'bNest', i: 'bLove', k: 'bPoop', l: 'bSlow', m: 'bMute', c: 'bCam', a: 'bAnat', q: 'bQual', r: 'bReset' };
+const keys = { v: 'bFly', g: 'bCall', t: 'bTalk', e: 'bRep', o: 'bEat', p: 'bPreen', f: 'bPuff', n: 'bNest', i: 'bLove', k: 'bPoop', l: 'bSlow', m: 'bMute', s: 'bVol', c: 'bCam', a: 'bAnat', q: 'bQual', r: 'bReset' };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; const k = e.key.toLowerCase();
-  if (k === 'escape') menu(false); else if (keys[k] && !$(keys[k]).hidden) { audioStart(); actions[keys[k]](); } else if (k === 'h') foldBar(); else if ('1234'.includes(k)) { audioStart(); goPerch(+k - 1); }
+  if (k === 'escape') { menu(false); volMenu(false); } else if (keys[k] && !$(keys[k]).hidden) { audioStart(); actions[keys[k]](); } else if (k === 'h') foldBar(); else if ('1234'.includes(k)) { audioStart(); goPerch(+k - 1); }
   else if (e.target === canvas && /^arrow/.test(k)) { e.preventDefault(); cam.hold = 4; const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)); if (k === 'arrowleft') s.theta -= .15; if (k === 'arrowright') s.theta += .15; if (k === 'arrowup') s.phi = Math.max(.1, s.phi - .1); if (k === 'arrowdown') s.phi = Math.min(2.8, s.phi + .1); camera.position.copy(controls.target).add(v3().setFromSpherical(s)); }
   else if (k === '+' || k === '-') { const o = camera.position.clone().sub(controls.target); o.setLength(clamp(o.length() * (k === '+' ? .88 : 1.14), .8, 70)); camera.position.copy(controls.target).add(o); cam.hold = 4; }
 });
@@ -1702,7 +1826,7 @@ renderer.setAnimationLoop(frame);
 window.__ready = true; $('load').classList.add('out'); setTimeout(() => $('load').remove(), 700);
 // Acceso para pruebas desde la consola
 view.ready = true; duo.off = 1; showMate(false); ui();
-window.cotorra = { ME, MATE, pair: duo, use, nestGo, startAllo, poops, splats, FD, speak, call, repeat, startAct, food: FD.food, S, T, over, view, cam, camera, controls, scene, renderer, stats, obstacles, perches, bird, B, audio, THREE, actions, goPerch, goGround, doves, tossCrumbs, crumbs, GND, LOAF, groundPick, groundUp, clearOf, takeoffSegs, landSegs, hermite, loopP, plumes: plumeMesh.userData.count,
+window.cotorra = { ME, MATE, pair: duo, use, nestGo, startAllo, poops, splats, FD, speak, call, repeat, startAct, food: FD.food, S, T, over, view, cam, camera, controls, scene, renderer, stats, obstacles, perches, bird, B, audio, THREE, actions, goPerch, goGround, doves, VOL, AMB, volApply, coo, playBuf, sfx, jet, NAZ, nestGait: () => S.nf, tossCrumbs, crumbs, GND, LOAF, groundPick, groundUp, clearOf, takeoffSegs, landSegs, hermite, loopP, plumes: plumeMesh.userData.count,
   step(dt, n = 1) { for (let i = 0; i < n; i++) update(dt); }, draw() { renderer.render(scene, camera); }, pause(v) { paused = v; } };
 </script>
 </body>
